@@ -288,7 +288,7 @@
         <h2>二、字段说明</h2>
         <div class="card" style="padding:6px 16px">
           <table class="tbl">
-            <tr><th>必填</th><td>线路名称 / 起点 / 终点（任一名称列即可）、车型（须在 5 车型清单内：新能源微面、新能源4.2厢式、燃油4.2厢式、6.8厢式、4.2冷藏）、单程里程 km、配送点位数。里程/点位非数字或车型不在清单内的行会<b>标红报错、跳过计价并计入失败数</b>，不影响其他行。</td></tr>
+            <tr><th>必填</th><td>线路名称 / 起点 / 终点（任一名称列即可）、车型（须在 6 车型清单内：新能源微面、新能源4.2厢式、燃油4.2厢式、6.8厢式、4.2冷藏、新能源4.2冷藏；其中新能源冷藏可写「新能源冷藏」「冷藏新能源」「4.2新能源冷藏」等别名，自动识别为新能源4.2冷藏）、单程里程 km、配送点位数。里程/点位非数字或车型不在清单内的行会<b>标红报错、跳过计价并计入失败数</b>，不影响其他行。</td></tr>
             <tr><th>可选（缺省自动补）</th><td>时段默认平峰；区域默认五环-六环；合作类型默认月度框架；装载率默认 80%；返程空驶默认「是」；实际等待缺省按 <b>点位数 × 10 分钟</b>估算（结果备注里注明）；路桥停车默认 0；月趟次默认 22；现有报价/实际成交价可空（填了才算偏差与诊断）；货重kg（别名：货重 / 重量 / 公斤数）可空，填了才在结果表计算元/车公里、元/吨公里、元/公斤（建议价口径）并计入汇总的加权平均吨公里成本，未填显示「—」。其余口径与计算器一致：免费等待 30 分钟、装卸按司机帮卸、目标毛利率 15%、管理分摊 10%、每日 1 趟、含税输出。</td></tr>
           </table>
         </div>
@@ -576,6 +576,7 @@
             <tr><td>燃油 4.2 厢式</td><td>中货车</td><td>与新能源 4.2 共用中货车参数估算</td></tr>
             <tr><td>6.8 厢式</td><td>6.8 米大货车</td><td>分段计价：含 15km，16–50km 段 8 元/km，50km 以上 5.5 元/km</td></tr>
             <tr><td>4.2 冷藏</td><td>无标准对应</td><td>企业 / 专项服务，不做公式估算，需 App 实测</td></tr>
+            <tr><td>新能源 4.2 冷藏</td><td>无标准对应</td><td>与柴油冷藏同处理：货拉拉无新能源冷藏标准车型，不做公式估算，需 App 实测 / 企业版冷链专项</td></tr>
           </table>
         </div>
 
@@ -691,14 +692,16 @@
     <script>
     'use strict';
     /* ================= 数据（与 Excel 示例参数一致） ================= */
-    var VEHICLES = ['新能源微面','新能源4.2厢式','燃油4.2厢式','6.8厢式','4.2冷藏'];
+    var VEHICLES = ['新能源微面','新能源4.2厢式','燃油4.2厢式','6.8厢式','4.2冷藏','新能源4.2冷藏'];
     var params = {
       '新能源微面':   {rent:2800, ins:450, driver:7500, etype:'电',   cons:32, eprice:1.2, maint:0.12, tire:0.08, point:15, wait:30, capacity:500,  note:'载方约4-5方，小店补货'},
       '新能源4.2厢式':{rent:4500, ins:650, driver:8500, etype:'电',   cons:38, eprice:1.2, maint:0.18, tire:0.12, point:20, wait:35, capacity:1500, note:'门店配送主力车型，不限行'},
       '燃油4.2厢式':  {rent:3800, ins:700, driver:8500, etype:'柴油', cons:18, eprice:7.5, maint:0.25, tire:0.14, point:20, wait:35, capacity:1500, note:'五环内货车限行，需通行证'},
       '6.8厢式':     {rent:6500, ins:900, driver:9500, etype:'柴油', cons:24, eprice:7.5, maint:0.32, tire:0.20, point:25, wait:40, capacity:8000, note:'大方量/多点串点，限行更严'},
-      '4.2冷藏':     {rent:5800, ins:750, driver:8800, etype:'柴油', cons:20, eprice:7.5, maint:0.28, tire:0.14, point:22, wait:35, capacity:1500, note:'含冷机油耗与维保溢价'}
+      '4.2冷藏':     {rent:5800, ins:750, driver:8800, etype:'柴油', cons:20, eprice:7.5, maint:0.28, tire:0.14, point:22, wait:35, capacity:1500, note:'含冷机油耗与维保溢价'},
+      '新能源4.2冷藏':{rent:6200, ins:750, driver:8800, etype:'电',   cons:45, eprice:1.2, maint:0.22, tire:0.12, point:22, wait:35, capacity:1300, note:'新能源冷链，不限行；冷机耗电计入能耗；额定载重因电池与冷机自重下调'}
     };
+    /* 区域/限行系数说明：现有模型全车型共用同一张 coef.region 表（五环内 1.15 / 五环-六环 1.05 / 六环外 1.00），不按车型另设限行加价；「新能源4.2冷藏」与「新能源4.2厢式」同档处理——同为新能源、不限行，共用该表，不吃燃油车的限行加价。 */
     var days = 26;
     var coef = {
       period:{'平峰':1,'早高峰':1.15,'夜间':1.2},
@@ -711,7 +714,7 @@
       waitPrice:35, load:'司机帮卸', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:80,
       empty:true, toll:20, margin:15, vat:9, taxIncl:true, monthlyTrips:22, tripsPerDay:1, mgmt:10, cargoKg:1200};
 
-    var LALA_MAP = {'新能源微面':'小面包车','新能源4.2厢式':'中货车','燃油4.2厢式':'中货车','6.8厢式':'6.8米大货车','4.2冷藏':null};
+    var LALA_MAP = {'新能源微面':'小面包车','新能源4.2厢式':'中货车','燃油4.2厢式':'中货车','6.8厢式':'6.8米大货车','4.2冷藏':null,'新能源4.2冷藏':null};
     var LALA_VEHICLES = ['小面包车','中面包车','小货车','中货车','6.8米大货车'];
     var lalaParams = {
       '小面包车':  {start:30,  incl:5,   over:3,   long:3,   freeWait:40, waitFee:5,  waitUnit:10, note:'第三方报道值'},
@@ -1403,11 +1406,19 @@
       var ok = rows.filter(function(x){ return !x.error; }).length;
       impMsg('已从' + esc(source) + '导入 ' + rows.length + ' 行：成功 ' + ok + ' 行、失败 ' + (rows.length-ok) + ' 行（失败行已在表中标红，不影响其他行计价）。', ok === 0);
     }
+    /* 车型别名归一：含「新能源」+「冷藏」任意顺序/写法（新能源冷藏、冷藏新能源、4.2新能源冷藏、新能源4.2冷藏）统一映射到「新能源4.2冷藏」 */
+    function canonVehicle(raw){
+      var t = String(raw || '').trim();
+      var compact = t.replace(/[\s　]/g, '');
+      if(compact.indexOf('新能源') >= 0 && compact.indexOf('冷藏') >= 0) return '新能源4.2冷藏';
+      return t;
+    }
     function normalizeRow(o){
       var notes = [], row = {};
       row.name = o.name || ((o.from || o.to) ? ((o.from||'—') + ' → ' + (o.to||'—')) : '');
       row.from = o.from || ''; row.to = o.to || '';
-      row.vehicleRaw = o.vehicle || ''; row.vehicle = row.vehicleRaw;
+      row.vehicleRaw = o.vehicle || ''; row.vehicle = canonVehicle(row.vehicleRaw);
+      if(row.vehicle !== row.vehicleRaw) notes.push('车型别名「' + row.vehicleRaw + '」已识别为「' + row.vehicle + '」');
       row.kmRaw = o.km; row.pointsRaw = o.points;
       row.km = parseFloat(o.km); row.points = parseFloat(o.points);
       row.period = ['平峰','早高峰','夜间'].indexOf(o.period) >= 0 ? o.period : '平峰';
@@ -1432,7 +1443,7 @@
       /* 校验 */
       var errs = [];
       if(!row.name) errs.push('缺线路名称/起点/终点');
-      if(VEHICLES.indexOf(row.vehicle) < 0) errs.push('车型「' + (row.vehicleRaw||'空') + '」不在5车型清单内');
+      if(VEHICLES.indexOf(row.vehicle) < 0) errs.push('车型「' + (row.vehicleRaw||'空') + '」不在6车型清单内');
       if(!isFinite(row.km) || row.km <= 0) errs.push('单程里程非数字或≤0');
       if(!isFinite(row.points) || row.points < 1) errs.push('配送点位数非数字或<1');
       row.error = errs.length ? errs.join('；') : null;
@@ -1653,7 +1664,7 @@
         el.appendChild(d);
       }
       /* ---------- 第1步：询价单 ---------- */
-      function mappedVeh(){ try { return (typeof LALA_MAP !== 'undefined' && LALA_MAP[calc.vehicle]) || '无标准对应（冷藏，请在 App 内咨询企业/专项服务）'; } catch(e){ return '—'; } }
+      function mappedVeh(){ try { var m = (typeof LALA_MAP !== 'undefined' && LALA_MAP[calc.vehicle]); if(m) return m; if(calc.vehicle === '新能源4.2冷藏') return '无标准对应（新能源冷藏，请在 App 内咨询企业版冷链专项）'; return '无标准对应（冷藏，请在 App 内咨询企业/专项服务）'; } catch(e){ return '—'; } }
       function buildInquiry(){
         var from = ($('sa-from').value || '').trim() || '（请填写仓库名）';
         var to = ($('sa-to').value || '').trim() || '（请填写门店/门店群名）';
@@ -1762,16 +1773,22 @@
           if(amounts.length){ r.price = Math.max.apply(null, amounts); r.srcPrice = 'guess'; r.guess = true; }
           else { r.price = null; r.srcPrice = 'miss'; }
         }
-        /* 车型 */
+        /* 车型：先识别冷藏关键词——「新能源冷藏 / 冷藏新能源 / 4.2新能源冷藏」映射到本计算器车型「新能源4.2冷藏」，「冷藏」映射到「4.2冷藏」；两者在货拉拉均无标准对应，不套用 4.2→中货车 的公式估算映射 */
+        var coldVehicle = null;
+        if(/新能源/.test(text) && /冷藏/.test(text)) coldVehicle = '新能源4.2冷藏';
+        else if(/冷藏/.test(text)) coldVehicle = '4.2冷藏';
+        r.coldVehicle = coldVehicle;
         var veh = null;
-        if(/6\.8/.test(text)) veh = '6.8米大货车';
+        if(coldVehicle){ veh = null; }
+        else if(/6\.8/.test(text)) veh = '6.8米大货车';
         else if(/中面包/.test(text)) veh = '中面包车';
         else if(/小面包/.test(text)) veh = '小面包车';
         else if(/中货/.test(text)) veh = '中货车';
         else if(/小货/.test(text)) veh = '小货车';
         else if(/4\.2/.test(text)) veh = '中货车';
         else if(/面包/.test(text)) veh = '小面包车';
-        if(veh){ r.veh = veh; r.srcVeh = 'auto'; }
+        if(coldVehicle){ r.veh = '中货车'; r.srcVeh = 'auto'; r.coldNote = '识别为' + (coldVehicle === '新能源4.2冷藏' ? '新能源冷藏（本计算器车型：新能源4.2冷藏）' : '冷藏（本计算器车型：4.2冷藏）') + '：货拉拉无标准对应车型，不做公式估算，请以 App 实测 / 企业版冷链专项为准；下方货拉拉车型暂填中货车仅作样本占位。'; }
+        else if(veh){ r.veh = veh; r.srcVeh = 'auto'; }
         else { r.veh = mappedVeh().indexOf('无标准') === 0 ? '中货车' : mappedVeh(); r.srcVeh = 'miss'; }
         /* 里程 */
         var kmM = text.match(/(?:全程|总里程|里程|距离)[^0-9]{0,4}(\d+(?:\.\d+)?)\s*(?:公里|km|KM|千米)/) || text.match(/(\d+(?:\.\d+)?)\s*(?:公里|km|KM|千米)/);
@@ -1859,12 +1876,13 @@
         setSrc('price', r.srcPrice === 'auto' ? 'auto' : r.srcPrice === 'guess' ? 'guess' : 'miss', '金额为猜测 · 请核对');
         $('sa-preview-wrap').hidden = false;
         refreshPreviewTotal();
+        var coldSuffix = r.coldNote ? ' ' + r.coldNote : '';
         if(r.price === null){
-          boxMsg($('sa-parse-msg'), '解析完成，但没有识别到总价：请在预览里手填「报价总价」后再入库（未填总价不允许入库）。其余字段已尽量提取，请逐项核对标签。', true);
+          boxMsg($('sa-parse-msg'), '解析完成，但没有识别到总价：请在预览里手填「报价总价」后再入库（未填总价不允许入库）。其余字段已尽量提取，请逐项核对标签。' + coldSuffix, true);
         } else if(r.guess){
-          boxMsg($('sa-parse-msg'), '解析完成：文中没有带「总价/预估价/应付」等关键词的金额，总价取了文中最大的金额 ¥' + r.price + '，属于猜测，请务必核对后再入库。', true);
+          boxMsg($('sa-parse-msg'), '解析完成：文中没有带「总价/预估价/应付」等关键词的金额，总价取了文中最大的金额 ¥' + r.price + '，属于猜测，请务必核对后再入库。' + coldSuffix, true);
         } else {
-          boxMsg($('sa-parse-msg'), '解析完成：总价 ¥' + r.price + '、车型 ' + r.veh + (r.km !== null ? '、里程 ' + r.km + ' km' : '') + '。请核对预览（每个字段可改），然后点第 3 步「确认入库」。', false);
+          boxMsg($('sa-parse-msg'), '解析完成：总价 ¥' + r.price + '、车型 ' + (r.coldVehicle ? r.coldVehicle : r.veh) + (r.km !== null ? '、里程 ' + r.km + ' km' : '') + '。请核对预览（每个字段可改），然后点第 3 步「确认入库」。' + coldSuffix, false);
         }
         $('sa-confirm-msg').textContent = '';
         boxMsg($('sa-confirm-box'), '', false);

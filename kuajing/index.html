@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>跨境电商物流报价计算器</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      :root{
+        --bg:#f4f6f5; --surface:#ffffff; --surface2:#eef2f0; --ink:#17211d; --ink2:#4c5a54;
+        --line:#d7dfda; --accent:#0e6b5c; --accent-ink:#ffffff; --accent-soft:#e2efec;
+        --warn:#9a5b00; --warn-bg:#fdf3e0; --bad:#b3261e; --bad-bg:#fbeae9; --good:#1c6b34; --good-bg:#e7f4ea;
+        --num:#0b3d34;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#10151a; --surface:#171e24; --surface2:#1e272e; --ink:#e6ece9; --ink2:#a7b5ae;
+          --line:#2c3833; --accent:#2ea88f; --accent-ink:#06231d; --accent-soft:#173a33;
+          --warn:#e0aa4e; --warn-bg:#38300f; --bad:#ef8a84; --bad-bg:#3d1d1a; --good:#7fc98f; --good-bg:#17301d;
+          --num:#8fe3cf;
+        }
+      }
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);
+        font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+        font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+      .tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+      main{max-width:1180px;margin:0 auto;padding:18px 16px 64px}
+      .scope{font-size:13px;color:var(--ink2);margin:2px 0 4px}
+      .scope b{color:var(--ink)}
+      .disclaimer{border:1px solid var(--warn);background:var(--warn-bg);color:var(--ink);
+        border-radius:8px;padding:9px 12px;font-size:13px;margin:10px 0 18px}
+      section{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+        padding:16px 16px 18px;margin-bottom:16px}
+      h2{font-size:17px;margin:0 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+      h2 .step{color:var(--accent);font-weight:700}
+      h2 .sub{font-size:12.5px;color:var(--ink2);font-weight:400}
+      h3{font-size:14.5px;margin:16px 0 8px}
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+      @media (max-width:860px){.grid{grid-template-columns:1fr}}
+      .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+      .fields .wide{grid-column:span 2}
+      @media (max-width:520px){.fields .wide{grid-column:span 1}}
+      label.f{display:block;font-size:12.5px;color:var(--ink2)}
+      label.f input,label.f select{margin-top:3px}
+      input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;
+        background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px}
+      input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+      textarea{font-size:13px;line-height:1.5;min-height:110px}
+      .seg{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+      .seg button{flex:1 1 150px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+        background:var(--surface2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+      .seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+      .seg button small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+      .note{font-size:12.5px;color:var(--ink2);margin-top:6px}
+      .chip{display:inline-block;background:var(--accent-soft);color:var(--ink);border-radius:6px;
+        padding:5px 10px;font-size:13.5px;margin-top:10px}
+      .chip b{color:var(--num)}
+      table{width:100%;border-collapse:collapse;font-size:14px}
+      th,td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+      th{text-align:left;font-size:12.5px;color:var(--ink2);font-weight:600}
+      td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+      tr.total td{font-weight:700;border-top:2px solid var(--ink2);border-bottom:none}
+      tr.sub td{color:var(--ink2)}
+      .big{font-size:26px;font-weight:700;color:var(--num);line-height:1.25}
+      .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+      .kpi .cell{background:var(--surface2);border-radius:8px;padding:10px 12px}
+      .kpi .lab{font-size:12.5px;color:var(--ink2)}
+      .kpi .val{font-size:19px;font-weight:700;color:var(--num);margin-top:2px}
+      .diag{border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px}
+      .diag.good{background:var(--good-bg);color:var(--good)}
+      .diag.warn{background:var(--warn-bg);color:var(--warn)}
+      .diag.bad{background:var(--bad-bg);color:var(--bad)}
+      .diag b{font-size:15px}
+      .btn{display:inline-block;padding:8px 14px;border:1px solid var(--accent);border-radius:7px;
+        background:var(--accent);color:var(--accent-ink);font:inherit;font-size:14px;cursor:pointer;min-height:2.25rem}
+      .btn.ghost{background:transparent;color:var(--accent)}
+      .btn.danger{border-color:var(--bad);background:transparent;color:var(--bad)}
+      .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+      .small{font-size:12.5px;color:var(--ink2)}
+      .tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);border-radius:20px;
+        padding:1px 8px;margin-right:4px;color:var(--ink2);white-space:nowrap}
+      .tag.hot{border-color:var(--accent);color:var(--accent)}
+      td .del{border:none;background:none;color:var(--bad);cursor:pointer;font-size:13px;padding:4px 6px;min-height:2rem}
+      .err-row td{background:var(--bad-bg)}
+      .scrollwrap{overflow-x:auto}
+      @media (max-width:640px){
+        .btable thead{display:none}
+        .btable,.btable tbody,.btable tr,.btable td{display:block;width:100%}
+        .btable tr{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:6px 4px}
+        .btable td{border-bottom:none;padding:3px 10px;text-align:left!important;white-space:normal}
+        .btable td::before{content:attr(data-l);display:inline-block;min-width:92px;color:var(--ink2);font-size:12.5px}
+      }
+      .fileline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+      input[type=file]{border:none;padding:4px 0;background:none}
+      .hidden{display:none!important}
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="scope"><b>马来西亚首站</b> · 面向 Shopee / TikTok Shop 跨境店中小卖家 · 单件口径：人民币算成本，马币定售价 · 与城配、门到门两个计算器相互独立，参数不共用</p>
+      <div class="disclaimer">⚠ 本页全部单价、税率与汇率均为<b>示例参数 / 公开样本量级，待校准</b>，不是任何渠道商的实时官方报价。专线商价格表多为公开发布，但随旺季与渠道政策变动，<b>下单前以渠道商最新价目为准</b>。所有参数自动保存在本机浏览器（本设备），恢复默认需二次点击确认。</div>
+
+      <!-- ① 单件测算 -->
+      <section>
+        <h2><span class="step">①</span> 单件测算 · SKU 与渠道 <span class="sub">计费重 = max（实重，体积重），体积重 = 长×宽×高 ÷ 6000（空运口径）</span></h2>
+        <div class="grid">
+          <div>
+            <div class="fields">
+              <label class="f wide">SKU 名称<input id="sku_name" type="text"></label>
+              <label class="f">采购成本（¥/件）<input id="sku_purchase" type="number" min="0" step="0.01"></label>
+              <label class="f">实重（kg）<input id="sku_realw" type="number" min="0" step="0.01"></label>
+              <label class="f">长（cm）<input id="sku_l" type="number" min="0" step="0.1"></label>
+              <label class="f">宽（cm）<input id="sku_w" type="number" min="0" step="0.1"></label>
+              <label class="f">高（cm）<input id="sku_h" type="number" min="0" step="0.1"></label>
+              <label class="f">申报货值（¥，空=采购成本）<input id="sku_declared" type="number" min="0" step="0.01" placeholder="同采购成本"></label>
+              <label class="f">退货率（%）<input id="sku_return" type="number" min="0" step="0.1"></label>
+              <label class="f">报废比例（%，退货默认全损）<input id="g_scrap" type="number" min="0" max="100" step="1"></label>
+              <label class="f">当前售价（RM，可选·利润诊断）<input id="sku_curprice" type="number" min="0" step="0.01"></label>
+            </div>
+            <div class="chip tnum" id="chargew_chip">计费重 —</div>
+
+            <h3>渠道预设（一键切换，各段单价联动，切换后仍可手改）</h3>
+            <div class="seg" id="channel_seg">
+              <button type="button" data-ch="platform">平台物流<small>Shopee SLS 类 · 干线含尾程含税</small></button>
+              <button type="button" data-ch="ddp">专线 DDP<small>货代专线 · 双清包税含尾程</small></button>
+              <button type="button" data-ch="warehouse">海外仓一件代发<small>头程海运拼箱 · 本地尾程</small></button>
+            </div>
+            <p class="note" id="channel_note"></p>
+          </div>
+          <div>
+            <h3 style="margin-top:0">渠道参数（当前渠道）</h3>
+            <div class="fields">
+              <label class="f">国内集货/处理费（¥/件）<input id="ch_domestic" type="number" min="0" step="0.1"></label>
+              <label class="f">仓内操作费（¥/件，海外仓用）<input id="ch_whops" type="number" min="0" step="0.1"></label>
+              <label class="f">干线单价<input id="ch_rate" type="number" min="0" step="0.1"></label>
+              <label class="f">干线计费方式
+                <select id="ch_unit">
+                  <option value="kg">按计费重（¥/kg）</option>
+                  <option value="m3">按体积（¥/m³，头程海运）</option>
+                </select></label>
+              <label class="f">旺季系数
+                <select id="g_season_sel">
+                  <option value="1">淡季 ×1.0</option>
+                  <option value="1.3">旺季 ×1.3</option>
+                  <option value="custom">自定义（右侧填）</option>
+                </select></label>
+              <label class="f">旺季系数（数值）<input id="g_season" type="number" min="0" step="0.05"></label>
+              <label class="f">清关模式
+                <select id="ch_taxmode">
+                  <option value="ddp">DDP 包税（税费含在干线价）</option>
+                  <option value="self">自税（清关费 + 税）</option>
+                </select></label>
+              <label class="f">清关费（¥/件，自税时）<input id="ch_customsfee" type="number" min="0" step="0.1"></label>
+              <label class="f">综合税率（%，自税时·按申报货值）<input id="ch_taxrate" type="number" min="0" step="0.5"></label>
+              <label class="f">海外尾程费（¥/件，0=含在干线）<input id="ch_lastmile" type="number" min="0" step="0.1"></label>
+              <label class="f">丢包破损准备（%）<input id="g_loss" type="number" min="0" step="0.1"></label>
+              <label class="f">汇率缓冲（% × 小计）<input id="g_fxbuf" type="number" min="0" step="0.1"></label>
+            </div>
+            <p class="note">自税模式参考：马来西亚口径示例综合税率 10%（关税 + 销售税量级），实际按品类 HS 编码核定。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 成本分段 -->
+      <section>
+        <h2><span class="step">②</span> 成本分段明细 <span class="sub">退货预提 = 退货率 ×（采购成本 + 已发生全程物流）× 报废比例</span></h2>
+        <div class="scrollwrap">
+          <table>
+            <thead><tr><th>环节</th><th>口径</th><th class="n">金额（¥/件）</th></tr></thead>
+            <tbody id="seg_body"></tbody>
+          </table>
+        </div>
+        <div class="kpi">
+          <div class="cell"><div class="lab">单件全物流成本（含预提与缓冲）</div><div class="val tnum" id="k_logistics">—</div></div>
+          <div class="cell"><div class="lab">单件总成本（采购 + 物流）</div><div class="val tnum" id="k_total">—</div></div>
+          <div class="cell"><div class="lab">物流占售价比</div><div class="val tnum" id="k_share">—</div></div>
+        </div>
+
+        <h3>三渠道同屏对比（同一 SKU）</h3>
+        <div class="scrollwrap">
+          <table class="btable">
+            <thead><tr><th>渠道</th><th class="n">单件全物流成本（¥）</th><th class="n">单件总成本（¥）</th><th class="n">建议售价（RM）</th></tr></thead>
+            <tbody id="cmp_body"></tbody>
+          </table>
+        </div>
+        <p class="note">海外仓时效提示：头程海运约 15–25 天、需提前备货压资金；平台物流 / 专线为空运时效约 5–10 天（均为示例量级，以渠道商时效表为准）。</p>
+      </section>
+
+      <!-- ③ 定价反推 -->
+      <section>
+        <h2><span class="step">③</span> 定价反推 <span class="sub">建议售价 RM = 单件总成本（¥）× 汇率 ÷（1 − 佣金% − 其他费% − 目标利润率%）</span></h2>
+        <div class="grid">
+          <div>
+            <div class="fields">
+              <label class="f">平台佣金（%）<input id="p_commission" type="number" min="0" step="0.5"></label>
+              <label class="f">支付/平台其他费（%）<input id="p_otherfee" type="number" min="0" step="0.5"></label>
+              <label class="f">目标利润率（%）<input id="p_margin" type="number" min="0" step="1"></label>
+              <label class="f">汇率（1 元人民币 = ? RM）<input id="p_fx" type="number" min="0" step="0.01"></label>
+            </div>
+            <p class="note">汇率示例 0.59，以实时汇率为准；佣金 8% 为 Shopee 跨境示例口径，按店铺实际类目佣金改。</p>
+            <div class="btnrow">
+              <button type="button" class="btn danger" id="reset_btn">恢复全部默认参数</button>
+              <span class="small" id="reset_hint">参数已自动存本机，改动即时生效</span>
+            </div>
+          </div>
+          <div>
+            <div class="lab small">建议售价（当前渠道）</div>
+            <div class="big tnum" id="suggest_rm">—</div>
+            <div id="diag_box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ④ 行情样本库 -->
+      <section>
+        <h2><span class="step">④</span> 行情样本库 <span class="sub">专线商渠道价手动录入 · 存本机 · 每条带口径标签</span></h2>
+        <div class="scrollwrap">
+          <table class="btable">
+            <thead><tr><th>渠道商</th><th>线路</th><th>计费方式</th><th class="n">价格</th><th>口径</th><th>来源</th><th>日期</th><th></th></tr></thead>
+            <tbody id="sample_body"></tbody>
+          </table>
+        </div>
+        <h3>录入一条样本</h3>
+        <div class="fields">
+          <label class="f">渠道商<input id="s_vendor" type="text" placeholder="如 云途 / 燕文 / 递四方"></label>
+          <label class="f">线路<input id="s_route" type="text" placeholder="如 中国→马来西亚"></label>
+          <label class="f">计费方式
+            <select id="s_bill"><option>¥/kg</option><option>¥/m³</option><option>¥/件</option><option>每票处理费+¥/kg</option></select></label>
+          <label class="f">价格（数字）<input id="s_price" type="number" min="0" step="0.1"></label>
+          <label class="f">价格类型
+            <select id="s_kind"><option>公布价</option><option>成交样本</option></select></label>
+          <label class="f">含税
+            <select id="s_tax"><option>含税（DDP）</option><option>不含税</option></select></label>
+          <label class="f">含尾程
+            <select id="s_tail"><option>含尾程</option><option>不含尾程</option></select></label>
+          <label class="f">来源<input id="s_src" type="text" placeholder="如 渠道商公开价目表"></label>
+          <label class="f">日期<input id="s_date" type="date"></label>
+        </div>
+        <div class="btnrow"><button type="button" class="btn" id="sample_add">添加样本</button>
+        <span class="small">预置 2 条为公开样本量级锚（待校准），不得当作实时官方价。</span></div>
+      </section>
+
+      <!-- ⑤ 批量导入 -->
+      <section>
+        <h2><span class="step">⑤</span> 批量导入 SKU · 批量生成价格 <span class="sub">按当前所选渠道预设与全局参数逐行计算 · 本地处理不上传</span></h2>
+        <div class="fileline">
+          <input type="file" id="b_file" accept=".csv,.xlsx,.xls">
+          <button type="button" class="btn ghost" id="b_sample">填入示例 3 行</button>
+          <button type="button" class="btn ghost" id="b_template">下载 CSV 模板</button>
+          <button type="button" class="btn" id="b_run">计算批量价格</button>
+          <button type="button" class="btn ghost hidden" id="b_export">导出结果 CSV</button>
+        </div>
+        <p class="note">表头需包含：SKU名称、采购价、实重、长、宽、高（或体积重）、申报货值、退货率、当前售价RM。无尺寸时可用「体积重」列代替；海外仓按体积计费时，体积由尺寸算出，无尺寸按体积重反推（体积重×0.006 m³）。</p>
+        <textarea id="b_text" placeholder="把 CSV 内容粘贴到这里，或点上方「填入示例 3 行」直接验算"></textarea>
+        <div id="b_summary" class="note" style="font-size:13.5px"></div>
+        <div class="scrollwrap" style="margin-top:8px">
+          <table class="btable">
+            <thead><tr><th>SKU</th><th class="n">计费重（kg）</th><th class="n">全物流成本（¥）</th><th class="n">总成本（¥）</th><th class="n">建议售价（RM）</th><th class="n">当前售价利润（¥）</th><th>诊断</th></tr></thead>
+            <tbody id="b_body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+    (function(){
+      "use strict";
+      var LS_KEY = "kuajing_params_v1", LS_SAMPLES = "kuajing_samples_v1";
+
+      var PRESETS = {
+        platform: { label:"平台物流（Shopee SLS 类）",
+          ch:{ domestic:2, whops:0, rate:42, unit:"kg", taxmode:"ddp", customsfee:3, taxrate:10, lastmile:0 },
+          note:"干线 ¥42/kg 为含尾程、含税口径（公布价量级·待校准）；集货 ¥2/件，无单独清关与尾程费。" },
+        ddp: { label:"专线 DDP（货代专线）",
+          ch:{ domestic:4, whops:0, rate:38, unit:"kg", taxmode:"ddp", customsfee:3, taxrate:10, lastmile:0 },
+          note:"每票处理费 ¥4/件计入「国内集货/处理费」（揽收集货 ¥2.5 + 国内段分摊 ¥1.5 量级）；干线 ¥38/kg 双清包税、含尾程（示例·待校准）。" },
+        warehouse: { label:"海外仓一件代发",
+          ch:{ domestic:0, whops:6, rate:1100, unit:"m3", taxmode:"ddp", customsfee:3, taxrate:10, lastmile:9 },
+          note:"头程海运拼箱 ¥1100/m³ 按本件体积摊；仓内操作 ¥6/件 = 入库上架 1.5 + 仓储分摊 1 + 拣货打包 3.5；本地尾程 ¥9/件（均为示例）。干线段按体积计费，时效与备货方式与空运渠道不同。" }
+      };
+
+      function defaultState(){
+        return {
+          sku:{ name:"宠物美容套装", purchase:15, realw:0.35, l:25, w:18, h:10, declared:"", ret:5, curprice:49.9 },
+          active:"ddp",
+          channels:{ platform:JSON.parse(JSON.stringify(PRESETS.platform.ch)),
+                     ddp:JSON.parse(JSON.stringify(PRESETS.ddp.ch)),
+                     warehouse:JSON.parse(JSON.stringify(PRESETS.warehouse.ch)) },
+          season:1, seasonSel:"1",
+          scrap:100, loss:1, fxbuf:2,
+          commission:8, otherfee:2, margin:20, fx:0.59
+        };
+      }
+      function load(){
+        try{ var raw = localStorage.getItem(LS_KEY); if(raw){ var s = JSON.parse(raw);
+          var d = defaultState();
+          for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
+          for(var c in d.channels){ if(!s.channels[c]) s.channels[c]=d.channels[c]; }
+          return s; } }catch(e){}
+        return defaultState();
+      }
+      var S = load();
+      function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+
+      function num(v, dft){ var n = parseFloat(v); return isFinite(n) ? n : (dft||0); }
+      function $(id){ return document.getElementById(id); }
+      function fmt(n, dec){ return n.toLocaleString("zh-CN",{minimumFractionDigits:dec===undefined?2:dec, maximumFractionDigits:dec===undefined?2:dec}); }
+
+      /* ---------- core computation ---------- */
+      // item: {purchase, realw, volw(kg, may be null), volumeM3(may be null), declared, ret}
+      function compute(item, ch){
+        var volw = item.volw, vm3 = item.volumeM3;
+        var chargew = Math.max(item.realw||0, volw||0);
+        var winner = (volw||0) > (item.realw||0) ? "体积重胜出" : "实重胜出";
+        var linehaul = ch.unit === "m3" ? ch.rate * (vm3||0) * S.season
+                                        : ch.rate * chargew * S.season;
+        var customs = ch.taxmode === "ddp" ? 0 : ch.customsfee + item.declared * ch.taxrate / 100;
+        var shipped = ch.domestic + ch.whops + linehaul + customs + ch.lastmile;
+        var retProv = item.ret/100 * (item.purchase + shipped) * S.scrap/100;
+        var lossProv = shipped * S.loss/100;
+        var subtotal = shipped + retProv + lossProv;
+        var fxBuf = subtotal * S.fxbuf/100;
+        var logistics = subtotal + fxBuf;
+        var total = item.purchase + logistics;
+        var denom = 1 - (S.commission + S.otherfee + S.margin)/100;
+        var suggestRM = denom > 0 ? total * S.fx / denom : NaN;
+        return { chargew:chargew, winner:winner, volw:volw, vm3:vm3, linehaul:linehaul, customs:customs,
+                 shipped:shipped, retProv:retProv, lossProv:lossProv, subtotal:subtotal, fxBuf:fxBuf,
+                 logistics:logistics, total:total, suggestRM:suggestRM };
+      }
+      function diagnose(curRM, total){
+        if(!(curRM > 0)) return null;
+        var revCNY = curRM / S.fx;
+        var profit = revCNY * (1 - (S.commission + S.otherfee)/100) - total;
+        var margin = revCNY > 0 ? profit / revCNY * 100 : 0;
+        var level = profit < 0 ? "bad" : (margin < S.margin ? "warn" : "good");
+        var word = profit < 0 ? "亏损" : (margin < S.margin ? "低于目标利润率" : "达标");
+        return { revCNY:revCNY, profit:profit, margin:margin, level:level, word:word };
+      }
+      function skuItem(){
+        var L=num(S.sku.l), W=num(S.sku.w), H=num(S.sku.h);
+        var volw = (L>0&&W>0&&H>0) ? L*W*H/6000 : 0;
+        var vm3 = (L>0&&W>0&&H>0) ? L*W*H/1000000 : 0;
+        var purchase = num(S.sku.purchase);
+        var declared = S.sku.declared === "" || S.sku.declared === null || S.sku.declared === undefined
+                       ? purchase : num(S.sku.declared);
+        return { purchase:purchase, realw:num(S.sku.realw), volw:volw, volumeM3:vm3,
+                 declared:declared, ret:num(S.sku.ret) };
+      }
+
+      /* ---------- fill inputs from state ---------- */
+      function fillInputs(){
+        $("sku_name").value = S.sku.name; $("sku_purchase").value = S.sku.purchase;
+        $("sku_realw").value = S.sku.realw; $("sku_l").value = S.sku.l; $("sku_w").value = S.sku.w;
+        $("sku_h").value = S.sku.h; $("sku_declared").value = S.sku.declared;
+        $("sku_return").value = S.sku.ret; $("sku_curprice").value = S.sku.curprice;
+        $("g_scrap").value = S.scrap; $("g_loss").value = S.loss; $("g_fxbuf").value = S.fxbuf;
+        $("g_season").value = S.season; $("g_season_sel").value = S.seasonSel;
+        $("p_commission").value = S.commission; $("p_otherfee").value = S.otherfee;
+        $("p_margin").value = S.margin; $("p_fx").value = S.fx;
+        fillChannelInputs();
+        var btns = $("channel_seg").querySelectorAll("button");
+        for(var i=0;i<btns.length;i++){ btns[i].classList.toggle("on", btns[i].getAttribute("data-ch")===S.active); }
+        $("channel_note").textContent = PRESETS[S.active].note;
+      }
+      function fillChannelInputs(){
+        var ch = S.channels[S.active];
+        $("ch_domestic").value = ch.domestic; $("ch_whops").value = ch.whops;
+        $("ch_rate").value = ch.rate; $("ch_unit").value = ch.unit;
+        $("ch_taxmode").value = ch.taxmode; $("ch_customsfee").value = ch.customsfee;
+        $("ch_taxrate").value = ch.taxrate; $("ch_lastmile").value = ch.lastmile;
+      }
+
+      /* ---------- render outputs ---------- */
+      function render(){
+        var item = skuItem();
+        var ch = S.channels[S.active];
+        var r = compute(item, ch);
+
+        $("chargew_chip").innerHTML = "计费重 <b>" + fmt(r.chargew,3) + " kg</b>（" + r.winner + "） · 体积重 " +
+          fmt(r.volw||0,3) + " kg · 体积 " + fmt((r.vm3||0)*1000000,0) + " cm³";
+
+        var rows = [];
+        rows.push(["国内集货/处理","揽收 + 集货仓操作 + 国内段分摊，按件", ch.domestic]);
+        if(ch.whops > 0 || S.active==="warehouse")
+          rows.push(["仓内操作","入库上架 + 仓储分摊 + 拣货打包，按件", ch.whops]);
+        rows.push(["国际干线", ch.unit==="m3"
+            ? "头程海运拼箱 ¥" + fmt(ch.rate,0) + "/m³ × 体积 " + fmt(r.vm3||0,5) + " m³ × 旺季系数 " + fmt(S.season,2)
+            : "¥" + fmt(ch.rate,2) + "/kg × 计费重 " + fmt(r.chargew,3) + " kg × 旺季系数 " + fmt(S.season,2), r.linehaul]);
+        rows.push(["清关税费", ch.taxmode==="ddp" ? "DDP 包税：税费含在干线价内" :
+            "自税：清关费 ¥" + fmt(ch.customsfee,2) + " + 申报货值 ¥" + fmt(item.declared,2) + " × " + fmt(ch.taxrate,1) + "%", r.customs]);
+        rows.push(["海外尾程", ch.lastmile>0 ? "本地快递，按件" : "含在干线价内", ch.lastmile]);
+        var html = "";
+        rows.forEach(function(x){ html += "<tr><td>" + x[0] + "</td><td class='small'>" + x[1] + "</td><td class='n'>" + fmt(x[2]) + "</td></tr>"; });
+        html += "<tr class='sub'><td>已发生全程物流小计</td><td></td><td class='n'>" + fmt(r.shipped) + "</td></tr>";
+        html += "<tr><td>退货预提</td><td class='small'>退货率 " + fmt(item.ret,1) + "% ×（采购 ¥" + fmt(item.purchase) + " + 物流 ¥" + fmt(r.shipped) + "）× 报废 " + fmt(S.scrap,0) + "%（跨境退货默认不回流、全损）</td><td class='n'>" + fmt(r.retProv) + "</td></tr>";
+        html += "<tr><td>丢包破损准备</td><td class='small'>全程物流 × " + fmt(S.loss,1) + "%</td><td class='n'>" + fmt(r.lossProv) + "</td></tr>";
+        html += "<tr><td>汇率缓冲</td><td class='small'>小计 × " + fmt(S.fxbuf,1) + "%（成本人民币、售价马币，防汇率波动）</td><td class='n'>" + fmt(r.fxBuf) + "</td></tr>";
+        html += "<tr class='total'><td>单件全物流成本</td><td></td><td class='n'>¥" + fmt(r.logistics) + "</td></tr>";
+        html += "<tr class='total'><td>单件总成本（采购 + 物流）</td><td></td><td class='n'>¥" + fmt(r.total) + "</td></tr>";
+        $("seg_body").innerHTML = html;
+
+        $("k_logistics").textContent = "¥" + fmt(r.logistics);
+        $("k_total").textContent = "¥" + fmt(r.total);
+
+        var dg = diagnose(num(S.sku.curprice), r.total);
+        var shareBase = dg ? dg.revCNY : (isFinite(r.suggestRM) ? r.suggestRM / S.fx : 0);
+        $("k_share").textContent = shareBase > 0 ? fmt(r.logistics / shareBase * 100, 1) + "%" : "—";
+        $("k_share").parentNode.querySelector(".lab").textContent =
+          "物流占售价比（按" + (dg ? "当前售价" : "建议售价") + "折 ¥" + fmt(shareBase) + "）";
+
+        $("suggest_rm").textContent = isFinite(r.suggestRM) ? "RM " + fmt(r.suggestRM) : "费率合计 ≥100%，无法反推";
+        if(dg){
+          $("diag_box").innerHTML = "<div class='diag " + dg.level + "'>当前售价 RM " + fmt(num(S.sku.curprice)) +
+            " → 收入 ¥" + fmt(dg.revCNY) + "，扣佣金/其他费后利润 <b>¥" + fmt(dg.profit) + "</b>，利润率 <b>" +
+            fmt(dg.margin,1) + "%</b>（目标 " + fmt(S.margin,0) + "%）→ <b>" + dg.word + "</b></div>";
+        } else {
+          $("diag_box").innerHTML = "<div class='diag warn'>未填当前售价：填入后可反算实际利润与利润率诊断。</div>";
+        }
+
+        var cmp = "";
+        ["platform","ddp","warehouse"].forEach(function(key){
+          var rr = compute(item, S.channels[key]);
+          cmp += "<tr" + (key===S.active ? " style='font-weight:700'" : "") + "><td data-l='渠道'>" + PRESETS[key].label +
+            (key===S.active ? "（当前）" : "") + "</td><td class='n' data-l='全物流成本'>¥" + fmt(rr.logistics) + "</td><td class='n' data-l='总成本'>¥" +
+            fmt(rr.total) + "</td><td class='n' data-l='建议售价'>" + (isFinite(rr.suggestRM) ? "RM " + fmt(rr.suggestRM) : "—") + "</td></tr>";
+        });
+        $("cmp_body").innerHTML = cmp;
+      }
+
+      /* ---------- bindings ---------- */
+      function bindNum(id, fn){ $(id).addEventListener("input", function(){ fn(this.value); save(); render(); }); }
+      $("sku_name").addEventListener("input", function(){ S.sku.name = this.value; save(); });
+      bindNum("sku_purchase", function(v){ S.sku.purchase = num(v); });
+      bindNum("sku_realw", function(v){ S.sku.realw = num(v); });
+      bindNum("sku_l", function(v){ S.sku.l = num(v); });
+      bindNum("sku_w", function(v){ S.sku.w = num(v); });
+      bindNum("sku_h", function(v){ S.sku.h = num(v); });
+      $("sku_declared").addEventListener("input", function(){ S.sku.declared = this.value; save(); render(); });
+      bindNum("sku_return", function(v){ S.sku.ret = num(v); });
+      bindNum("sku_curprice", function(v){ S.sku.curprice = num(v); });
+      bindNum("g_scrap", function(v){ S.scrap = num(v,100); });
+      bindNum("g_loss", function(v){ S.loss = num(v); });
+      bindNum("g_fxbuf", function(v){ S.fxbuf = num(v); });
+      bindNum("g_season", function(v){ S.season = num(v,1); S.seasonSel = "custom"; $("g_season_sel").value = "custom"; });
+      $("g_season_sel").addEventListener("change", function(){
+        S.seasonSel = this.value;
+        if(this.value !== "custom"){ S.season = num(this.value,1); $("g_season").value = S.season; }
+        save(); render();
+      });
+      bindNum("p_commission", function(v){ S.commission = num(v); });
+      bindNum("p_otherfee", function(v){ S.otherfee = num(v); });
+      bindNum("p_margin", function(v){ S.margin = num(v); });
+      bindNum("p_fx", function(v){ S.fx = num(v, 0.59); });
+
+      function bindCh(id, key, isSel){
+        $(id).addEventListener(isSel ? "change" : "input", function(){
+          S.channels[S.active][key] = isSel ? this.value : num(this.value);
+          save(); render();
+        });
+      }
+      bindCh("ch_domestic","domestic"); bindCh("ch_whops","whops"); bindCh("ch_rate","rate");
+      bindCh("ch_unit","unit",true); bindCh("ch_taxmode","taxmode",true);
+      bindCh("ch_customsfee","customsfee"); bindCh("ch_taxrate","taxrate"); bindCh("ch_lastmile","lastmile");
+
+      $("channel_seg").addEventListener("click", function(e){
+        var b = e.target.closest("button"); if(!b) return;
+        S.active = b.getAttribute("data-ch"); save(); fillInputs(); render();
+      });
+
+      var resetArmed = false, resetTimer = null;
+      $("reset_btn").addEventListener("click", function(){
+        if(!resetArmed){
+          resetArmed = true; this.textContent = "再点一次确认恢复默认";
+          $("reset_hint").textContent = "将清空本机保存的全部参数与渠道改动";
+          resetTimer = setTimeout(function(){ resetArmed = false;
+            $("reset_btn").textContent = "恢复全部默认参数";
+            $("reset_hint").textContent = "参数已自动存本机，改动即时生效"; }, 4000);
+          return;
+        }
+        clearTimeout(resetTimer); resetArmed = false;
+        S = defaultState(); save(); fillInputs(); render();
+        this.textContent = "恢复全部默认参数";
+        $("reset_hint").textContent = "已恢复默认参数";
+      });
+
+      /* ---------- samples ---------- */
+      function defaultSamples(){
+        return [
+          { vendor:"云途类专线（示例）", route:"中国 → 马来西亚", bill:"¥/kg", price:40, kind:"公布价",
+            tax:"含税（DDP）", tail:"含尾程", src:"公开样本·待校准", date:"2026-12-01" },
+          { vendor:"Shopee 平台物流 SLS（示例）", route:"中国 → 马来西亚", bill:"¥/kg", price:42, kind:"公布价",
+            tax:"含税（DDP）", tail:"含尾程", src:"公开样本·待校准", date:"2026-12-01" }
+        ];
+      }
+      function loadSamples(){
+        try{ var raw = localStorage.getItem(LS_SAMPLES); if(raw) return JSON.parse(raw); }catch(e){}
+        return defaultSamples();
+      }
+      var samples = loadSamples();
+      function saveSamples(){ try{ localStorage.setItem(LS_SAMPLES, JSON.stringify(samples)); }catch(e){} }
+      function renderSamples(){
+        var html = "";
+        samples.forEach(function(s, i){
+          html += "<tr><td data-l='渠道商'>" + esc(s.vendor) + "</td><td data-l='线路'>" + esc(s.route) +
+            "</td><td data-l='计费方式'>" + esc(s.bill) + "</td><td class='n' data-l='价格'>" + fmt(num(s.price),1) +
+            "</td><td data-l='口径'><span class='tag" + (s.kind==="成交样本" ? " hot" : "") + "'>" + esc(s.kind) +
+            "</span><span class='tag'>" + esc(s.tax) + "</span><span class='tag'>" + esc(s.tail) + "</span></td><td data-l='来源'>" +
+            esc(s.src) + "</td><td data-l='日期'>" + esc(s.date) + "</td><td><button type='button' class='del' data-i='" + i + "'>删除</button></td></tr>";
+        });
+        $("sample_body").innerHTML = html || "<tr><td colspan='8' class='small'>暂无样本</td></tr>";
+      }
+      function esc(t){ return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+      $("sample_body").addEventListener("click", function(e){
+        var b = e.target.closest(".del"); if(!b) return;
+        samples.splice(num(b.getAttribute("data-i")), 1); saveSamples(); renderSamples();
+      });
+      $("s_date").value = "2026-12-01";
+      $("sample_add").addEventListener("click", function(){
+        var v = $("s_vendor").value.trim(), p = num($("s_price").value, NaN);
+        if(!v || !isFinite(p)){ $("s_vendor").focus(); return; }
+        samples.push({ vendor:v, route:$("s_route").value.trim() || "中国 → 马来西亚", bill:$("s_bill").value,
+          price:p, kind:$("s_kind").value, tax:$("s_tax").value, tail:$("s_tail").value,
+          src:$("s_src").value.trim() || "手动录入", date:$("s_date").value || "" });
+        saveSamples(); renderSamples();
+        $("s_vendor").value = ""; $("s_price").value = "";
+      });
+
+      /* ---------- batch ---------- */
+      var batchResults = [];
+      var SAMPLE_CSV = "SKU名称,采购价（元）,实重（kg）,长（cm）,宽（cm）,高（cm）,申报货值（元）,退货率（%）,当前售价（RM）\n" +
+        "宠物美容套装,15,0.35,25,18,10,15,5,49.9\n" +
+        "猫玩具套装,8,0.18,20,15,8,8,4,29.9\n" +
+        "宠物湿巾,6,0.5,20,12,10,6,3,24.9\n";
+      $("b_sample").addEventListener("click", function(){ $("b_text").value = SAMPLE_CSV; runBatch(parseCSV(SAMPLE_CSV)); });
+      $("b_template").addEventListener("click", function(){
+        download("跨境批量导入模板.csv", "SKU名称,采购价（元）,实重（kg）,长（cm）,宽（cm）,高（cm）,体积重（kg）,申报货值（元）,退货率（%）,当前售价（RM）\n");
+      });
+      $("b_run").addEventListener("click", function(){
+        var txt = $("b_text").value.trim();
+        if(!txt){ $("b_summary").textContent = "先粘贴 CSV 内容、填入示例，或上传文件。"; return; }
+        runBatch(parseCSV(txt));
+      });
+      $("b_file").addEventListener("change", function(){
+        var f = this.files && this.files[0]; if(!f) return;
+        if(/\.csv$/i.test(f.name) || f.type === "text/csv"){
+          var rd = new FileReader();
+          rd.onload = function(){ $("b_text").value = String(rd.result||""); runBatch(parseCSV(String(rd.result||""))); };
+          rd.readAsText(f);
+        } else {
+          if(typeof XLSX === "undefined"){ $("b_summary").textContent = "Excel 解析库未加载（网络受限），请把文件另存为 CSV 再导入。"; return; }
+          var rd2 = new FileReader();
+          rd2.onload = function(){
+            try{
+              var wb = XLSX.read(new Uint8Array(rd2.result), { type:"array" });
+              var ws = wb.Sheets[wb.SheetNames[0]];
+              var rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:"" });
+              runBatch(rows);
+            }catch(e){ $("b_summary").textContent = "Excel 解析失败，请另存为 CSV 再导入。"; }
+          };
+          rd2.readAsArrayBuffer(f);
+        }
+      });
+      function parseCSV(text){
+        var lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(function(l){ return l.trim() !== ""; });
+        return lines.map(function(l){ return splitLine(l); });
+      }
+      function splitLine(l){
+        var out = [], cur = "", q = false;
+        for(var i=0;i<l.length;i++){ var c = l[i];
+          if(q){ if(c === '"'){ if(l[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+          else if(c === '"') q = true;
+          else if(c === "," || c === "\t" || c === "，") out.push(cur), cur = "";
+          else cur += c;
+        }
+        out.push(cur); return out;
+      }
+      function colIdx(headers, keys){
+        for(var i=0;i<headers.length;i++){ var h = String(headers[i]);
+          for(var j=0;j<keys.length;j++){ if(h.indexOf(keys[j]) >= 0) return i; } }
+        return -1;
+      }
+      function runBatch(rows){
+        batchResults = [];
+        var body = "", okCount = 0, lossCount = 0, shareSum = 0, shareN = 0, errCount = 0;
+        if(!rows || rows.length < 2){ $("b_summary").textContent = "没有可计算的数据行（需要表头 + 至少 1 行数据）。"; $("b_body").innerHTML = ""; return; }
+        var hd = rows[0].map(function(x){ return String(x).trim(); });
+        var ci = {
+          name: colIdx(hd, ["SKU","名称","品名"]),
+          purchase: colIdx(hd, ["采购"]),
+          realw: colIdx(hd, ["实重","实际重量"]),
+          l: colIdx(hd, ["长"]), w: colIdx(hd, ["宽"]), h: colIdx(hd, ["高"]),
+          volw: colIdx(hd, ["体积重"]),
+          declared: colIdx(hd, ["申报"]),
+          ret: colIdx(hd, ["退货"]),
+          cur: colIdx(hd, ["当前售价","售价"])
+        };
+        var ch = S.channels[S.active];
+        for(var r = 1; r < rows.length; r++){
+          var row = rows[r];
+          var get = function(i){ return i >= 0 ? row[i] : ""; };
+          var name = String(get(ci.name) || "").trim();
+          var purchase = num(get(ci.purchase), NaN);
+          var realw = num(get(ci.realw), NaN);
+          var L = num(get(ci.l)), W = num(get(ci.w)), H = num(get(ci.h));
+          var volwIn = num(get(ci.volw), NaN);
+          var volw = (L>0&&W>0&&H>0) ? L*W*H/6000 : (isFinite(volwIn) ? volwIn : NaN);
+          var vm3 = (L>0&&W>0&&H>0) ? L*W*H/1000000 : (isFinite(volwIn) ? volwIn*0.006 : 0);
+          var err = "";
+          if(!name) err = "缺 SKU 名称";
+          else if(!isFinite(purchase)) err = "缺采购价";
+          else if(!isFinite(realw) && !isFinite(volw)) err = "缺实重/体积重/尺寸";
+          if(err){
+            errCount++;
+            body += "<tr class='err-row'><td data-l='SKU'>" + esc(name || "（未命名）") + "</td><td colspan='6'>⚠ " + err + "，已跳过</td></tr>";
+            batchResults.push({ name:name || "（未命名）", error:err });
+            continue;
+          }
+          var declaredRaw = get(ci.declared);
+          var item = { purchase:purchase, realw:isFinite(realw)?realw:0, volw:isFinite(volw)?volw:0,
+            volumeM3:vm3, declared:(declaredRaw===""||declaredRaw===undefined)?purchase:num(declaredRaw),
+            ret: get(ci.ret)==="" ? num(S.sku.ret) : num(get(ci.ret)) };
+          var res = compute(item, ch);
+          var curRM = num(get(ci.cur), NaN);
+          var dg = isFinite(curRM) ? diagnose(curRM, res.total) : null;
+          okCount++;
+          if(dg){ if(dg.profit < 0) lossCount++; shareSum += res.logistics / dg.revCNY * 100; shareN++; }
+          var diagTxt = dg ? dg.word + "（" + fmt(dg.margin,1) + "%）" : "未填售价";
+          var diagCls = dg ? dg.level : "";
+          body += "<tr><td data-l='SKU'>" + esc(name) + "</td><td class='n' data-l='计费重'>" + fmt(res.chargew,3) +
+            "</td><td class='n' data-l='全物流成本'>¥" + fmt(res.logistics) + "</td><td class='n' data-l='总成本'>¥" + fmt(res.total) +
+            "</td><td class='n' data-l='建议售价'>" + (isFinite(res.suggestRM) ? "RM " + fmt(res.suggestRM) : "—") +
+            "</td><td class='n' data-l='当前售价利润'>" + (dg ? "¥" + fmt(dg.profit) : "—") +
+            "</td><td data-l='诊断'><span class='diag " + diagCls + "' style='display:inline-block;padding:2px 8px;margin:0'>" + diagTxt + "</span></td></tr>";
+          batchResults.push({ name:name, chargew:res.chargew, logistics:res.logistics, total:res.total,
+            suggestRM:res.suggestRM, profit:dg?dg.profit:"", margin:dg?dg.margin:"", diag:diagTxt });
+        }
+        $("b_body").innerHTML = body;
+        $("b_summary").innerHTML = "渠道口径：<b>" + PRESETS[S.active].label + "</b> · 成功 " + okCount + " 个 SKU" +
+          (errCount ? " · 错误跳过 " + errCount + " 行" : "") +
+          " · 亏损 SKU " + lossCount + " 个" +
+          (shareN ? " · 平均物流占售价比 " + fmt(shareSum/shareN,1) + "%（按当前售价）" : " · 未填当前售价，无物流占比统计");
+        $("b_export").classList.toggle("hidden", batchResults.length === 0);
+      }
+      $("b_export").addEventListener("click", function(){
+        var lines = ["SKU,计费重（kg）,全物流成本（¥）,总成本（¥）,建议售价（RM）,当前售价利润（¥）,利润率（%）,诊断"];
+        batchResults.forEach(function(x){
+          if(x.error){ lines.push(csvCell(x.name) + ",,,,,,," + csvCell("错误：" + x.error)); return; }
+          lines.push([csvCell(x.name), fmt(x.chargew,3), fmt(x.logistics), fmt(x.total),
+            isFinite(x.suggestRM)?fmt(x.suggestRM):"", x.profit===""?"":fmt(x.profit),
+            x.margin===""?"":fmt(x.margin,1), csvCell(x.diag)].join(","));
+        });
+        download("跨境批量报价结果.csv", lines.join("\n"));
+      });
+      function csvCell(t){ t = String(t==null?"":t); return /[",\n]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; }
+      function download(name, text){
+        var blob = new Blob(["\uFEFF" + text], { type:"text/csv;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 300);
+      }
+
+      fillInputs();
+      renderSamples();
+      render();
+    })();
+    </script>
+  </body>
+</html>

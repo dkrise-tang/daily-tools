@@ -159,6 +159,15 @@
       .src-auto{background:#e2f2e8;color:#14532d}.src-miss{background:var(--warn-bg);color:var(--warn-ink)}.src-guess{background:#fde8e6;color:#8b1e14}
       @media (prefers-color-scheme: dark){.src-auto{background:#173a26;color:#8fe0b0}.src-guess{background:#4a2320;color:#f0b3ab}}
       .sa-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+      /* ---------- 按公斤报价 ---------- */
+      .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+      .seg button{flex:1;appearance:none;border:0;background:var(--surface2);color:var(--muted);font:inherit;font-weight:700;font-size:13.5px;padding:8px 6px;cursor:pointer;min-height:2.4rem}
+      .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+      .kg-banner{border-radius:9px;padding:11px 13px;font-size:13.5px;margin-top:10px;border:1px solid var(--line)}
+      .kg-banner.triggered{background:#fdf0ef;border-color:#e5a09a;color:#7c231c;font-weight:700}
+      .kg-banner.ok{background:#e2f2e8;border-color:#9fd3ae;color:#14532d}
+      @media (prefers-color-scheme: dark){.kg-banner.triggered{background:#3a1e1b;border-color:#7a3a34;color:#f0b3ab}.kg-banner.ok{background:#173a26;border-color:#2c5c3e;color:#8fe0b0}}
+      .kg-pay{font-size:26px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--out)}
       a.btn{text-decoration:none;display:inline-block;text-align:center;line-height:1.4}
       .sa-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);border-radius:9px;padding:10px 16px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;max-width:92vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.25)}
       .sa-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -241,6 +250,14 @@
           <div class="pcard floor"><div class="k">成本底线价</div><div class="d" style="margin-top:6px">＝ 完全成本（直接成本 + 多点/等待附加，经时段 × 区域 × 空驶 × 装载率系数调整，再加管理分摊）。低于此价接单即亏。</div></div>
           <div class="pcard market"><div class="k">市场参考价</div><div class="d" style="margin-top:6px">＝ 完全成本 × 合作类型系数（临时单 1.20 / 月度框架 1.05 / 年度合同 0.95）。合作系数只抬参考价，不抬底线。</div></div>
           <div class="pcard suggest"><div class="k">建议对外价</div><div class="d" style="margin-top:6px">＝ 完全成本 ÷ (1 − 目标毛利率)。对外先报这一档，谈判空间自己掌握。</div></div>
+        </div>
+
+        <h2>按公斤报价的最低收费：双口径保底</h2>
+        <div class="card">
+          <p>按公斤报价的风险是货太少：公斤价 × 计费重量算出的钱，可能还不够车出这一趟。所以公斤报价必须配一条<b>最低收费</b>：<b>应收 ＝ max（公斤单价 × 计费重量，最低收费）</b>。计费重量取实重与体积重的较大值：<b>计费重量 ＝ max（实际货重，载货体积 × 体积重系数）</b>，体积重系数默认 200 kg/m³（可改）——泡货按体积重计费，不被方数吃亏。</p>
+          <p><b>专车保底（固定成本法，合同 / 专车场景用）：</b>最低收费<sub>专车</sub> ＝（单趟车辆固定摊销 ＋ 单趟司机摊销 ＋ 首个点位作业费）×（建议对外价 ÷ 成本底线价）。保的是车一出门就必然发生的固定成本，再按目标毛利率口径折算成对外价。长期合同、专车专送按这条守：低于它，等于固定成本没人买单。</p>
+          <p><b>顺路拼单保底（变动成本法，现货拼单 / 顺路单场景用）：</b>最低收费<sub>拼单</sub> ＝（本趟里程变动成本：能耗 ＋ 维保 ＋ 轮胎，按总车公里计 ＋ 全部点位作业费 ＋ 等待费 ＋ 路桥费）×（建议对外价 ÷ 成本底线价）。车和司机当天已经在路上时，固定成本是沉没成本，只保本趟多跑这一单的增量现金。</p>
+          <p style="margin-bottom:0"><b>为什么要双口径：</b>现货市场的实际报价常远低于完全成本——如金杯车型约 ¥80/趟、4.2 米约 ¥120/趟甚至更低，那多是司机在车辆、人工已成沉没成本时的边际定价，且多为短途单点口径。拿专车保底去卡这类顺路单会脱离市场、接不到单；但拿现货价去签合同专车又会长期亏固定成本。两条线各管一个场景：<b>高于专车保底正常接；介于两条线之间只接顺路 / 拼单；低于拼单保底的单，接一单亏一单的增量现金，不要接。</b>两条保底线都由计算器的成本模型按当前车型与线路自动算出，并可再乘一个保底系数（默认 100%，可调）适配淡旺季。计算器里的「按公斤报价（含最低收费）」区块可直接切换场景试算。</p>
         </div>
 
         <h2>单位成本指标口径（车公里 / 吨公里 / 公斤）</h2>
@@ -436,6 +453,33 @@
               <div class="kv"><span>公斤/元 · 建议价口径（1 元能运多少公斤）</span><b class="num outval" id="u-kgy-suggest">—</b></div>
               <p class="small" style="margin-bottom:0">公斤/元 ＝ 货重 ÷ 价格，与元/公斤互为倒数：元/公斤看「运 1 公斤花多少钱」，公斤/元看「花 1 元能运多少公斤」。装载判断以体积装载率为主：额定值取上方「额定载重 / 额定容积（可改）」（默认 4.2 米车型 2500kg / 7 m³），体积优先、重量作参考，重量超过当前额定载重参考线只提示核对、不按超限处理；体积超过当前额定容积才提示超方换车。吨公里只按去程有货里程计，返程空驶不产生吨公里但产生成本，会抬高吨公里成本（口径详见「价格模型」）。</p>
             </div>
+            <div class="card" style="margin-top:14px" id="kg-card">
+              <h3 style="margin-top:0">按公斤报价（含最低收费）</h3>
+              <p class="small" style="margin-top:0">应收 ＝ max（公斤单价 × 计费重量，最低收费）。先选场景决定用哪条保底线：合同 / 专车用固定成本保底；顺路拼单只保增量变动成本（现货市场价常低于完全成本，如金杯约 ¥80/趟、4.2 米约 ¥120/趟，那是沉没成本下的边际定价，不要拿专车保底去卡顺路单）。</p>
+              <div class="seg" role="group" aria-label="报价场景切换">
+                <button type="button" id="kg-scene-ded" aria-pressed="true">专车 / 合同</button>
+                <button type="button" id="kg-scene-pool" aria-pressed="false">顺路拼单</button>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label for="kg-price">公斤报价单价（元/kg，可改）</label>
+                  <input type="number" id="kg-price" min="0" step="0.01" /><span class="hint">默认带入当前场景建议对外价口径的公斤成本作参考；改后以你填的值为准。当前参考价：<b class="num" id="kg-ref-val">—</b></span></div>
+                <div class="field" style="align-self:end"><button class="btn ghost sm" type="button" id="kg-useref">用参考价回填</button></div>
+                <div class="field"><label for="kg-volcoef">体积重系数（kg/m³）</label>
+                  <input type="number" id="kg-volcoef" min="0" step="10" /><span class="hint">计费重量 = max（实际货重，载货体积 × 系数）；默认 200，改后自动存本机</span></div>
+                <div class="field"><label for="kg-floorcoef">保底系数（%）</label>
+                  <input type="number" id="kg-floorcoef" min="0" step="5" /><span class="hint">最终最低收费 = 保底线 × 保底系数；默认 100%，拼单旺季可下调抢量，改后自动存本机</span></div>
+              </div>
+              <div class="kv"><span>实际货重 / 体积重</span><b class="num" id="kg-weights">—</b></div>
+              <div class="kv"><span>计费重量</span><b class="num outval" id="kg-charge">—</b></div>
+              <div class="kv"><span>公斤计算额（单价 × 计费重量）</span><b class="num" id="kg-amount">—</b></div>
+              <div class="kv"><span>专车保底线（固定成本法，已含保底系数）</span><b class="num" id="kg-ded-line">—</b></div>
+              <div class="kv"><span>顺路拼单保底线（变动成本法，已含保底系数）</span><b class="num" id="kg-pool-line">—</b></div>
+              <div class="kv"><span>当前口径最低收费（<span id="kg-scene-label">专车 / 合同</span>）</span><b class="num" id="kg-min-cur">—</b></div>
+              <div class="kv" style="align-items:baseline"><span><b>应收（取大）</b></span><span class="kg-pay num" id="kg-payable">—</span></div>
+              <div class="kg-banner ok" id="kg-trigger" role="status">填货重 / 体积后计算是否触发保底</div>
+              <p class="tiny" style="margin:8px 0 0" id="kg-other">—</p>
+              <p class="tiny" style="margin:4px 0 0">专车保底 ＝（车辆固定摊销/趟 ＋ 司机摊销/趟 ＋ 首个点位作业费）×（建议价 ÷ 底线价）× 保底系数；拼单保底 ＝（能耗 ＋ 维保轮胎 ＋ 全部点位作业费 ＋ 等待费 ＋ 路桥费）×（建议价 ÷ 底线价）× 保底系数。两条线都随上方车型、里程、点位与参数库实时重算，不写死。</p>
+            </div>
             <div class="card" style="margin-top:14px">
               <h3 style="margin-top:0">三、成本拆解明细</h3>
               <table class="tbl">
@@ -474,7 +518,7 @@
             <button class="btn danger sm" id="p-restore-defaults" type="button">恢复全部默认参数</button>
             <span class="small" id="p-save-status" role="status"></span>
           </div>
-          <p class="tiny" style="margin:8px 0 0">恢复默认会清除本机保存的全部参数（含额定载重、额定容积、其余成本参数与每月天数），回到页面内置示例值。点一次先确认，再点一次才执行。</p>
+          <p class="tiny" style="margin:8px 0 0">恢复默认会清除本机保存的全部参数（含额定载重、额定容积、其余成本参数、每月天数，以及按公斤报价的体积重系数与保底系数），回到页面内置示例值。点一次先确认，再点一次才执行。</p>
         </div>
         <div class="card" style="margin:12px 0">
           <div class="form-grid" style="max-width:520px">
@@ -725,6 +769,15 @@
     };
     /* 区域/限行系数说明：现有模型全车型共用同一张 coef.region 表（五环内 1.15 / 五环-六环 1.05 / 六环外 1.00），不按车型另设限行加价；「新能源4.2冷藏」与「新能源4.2厢式」同档处理——同为新能源、不限行，共用该表，不吃燃油车的限行加价。 */
     var days = 26;
+    /* ================= 按公斤报价状态 =================
+       kgScene: 'ded' 专车/合同（固定成本保底，默认） | 'pool' 顺路拼单（变动成本保底）
+       kgPrice: null 表示尚未初始化，首次 update 时带入当前场景建议价口径公斤成本（精确值）；用户改后以用户值为准
+       kgVolCoef / kgFloorCoef: 随参数库同一套 localStorage 机制保存 */
+    var kgScene = 'ded';
+    var kgPrice = null;
+    var kgVolCoef = 200;
+    var kgFloorCoef = 100;
+    var DEFAULT_KG_VOLCOEF = 200, DEFAULT_KG_FLOORCOEF = 100;
     /* ================= 参数本机保存（localStorage） =================
        key: chengpei_params_v1 —— 保存成本参数库全部参数 + 每月天数。
        只存在访问者自己的浏览器里，互不影响；无保存时用上方内置默认值。 */
@@ -733,7 +786,7 @@
     var DEFAULT_PARAMS = JSON.parse(JSON.stringify(params));
     function saveParamsToLocal(){
       try{
-        localStorage.setItem(PARAMS_STORAGE_KEY, JSON.stringify({v:1, days:days, params:params}));
+        localStorage.setItem(PARAMS_STORAGE_KEY, JSON.stringify({v:1, days:days, params:params, kgVolCoef:kgVolCoef, kgFloorCoef:kgFloorCoef}));
         var st = document.getElementById('p-save-status');
         if(st) st.textContent = '✓ 已自动保存到本机浏览器（' + new Date().toLocaleTimeString('zh-CN',{hour12:false}) + '），下次打开继续生效';
         return true;
@@ -754,6 +807,10 @@
         });
         var d = parseFloat(data.days);
         if(isFinite(d) && d >= 1) days = d;
+        var vc = parseFloat(data.kgVolCoef);
+        if(isFinite(vc) && vc >= 0) kgVolCoef = vc;
+        var fc = parseFloat(data.kgFloorCoef);
+        if(isFinite(fc) && fc >= 0) kgFloorCoef = fc;
         return true;
       }catch(e){ return false; }
     }
@@ -762,6 +819,8 @@
       try{ localStorage.removeItem(PARAMS_STORAGE_KEY); }catch(e){}
       params = JSON.parse(JSON.stringify(DEFAULT_PARAMS));
       days = DEFAULT_DAYS;
+      kgVolCoef = DEFAULT_KG_VOLCOEF;
+      kgFloorCoef = DEFAULT_KG_FLOORCOEF;
       hasSavedParams = false;
     }
     var coef = {
@@ -874,6 +933,34 @@
         kgFloor: hasCargo ? floor/cargoKg : null, kgSuggest: hasCargo ? suggest/cargoKg : null,
         kgYuanFloor: (floor>0 && hasCargo) ? cargoKg/floor : null,
         kgYuanSuggest: (suggest>0 && hasCargo) ? cargoKg/suggest : null};
+    }
+
+    /* ================= 按公斤报价（含最低收费）· 双口径保底 =================
+       专车保底（固定成本法） = (车辆固定摊销/趟 + 司机摊销/趟 + 首个点位作业费) × (建议价÷底线价)
+       拼单保底（变动成本法） = (能耗 + 维保轮胎[按总车公里] + 全部点位作业费 + 等待费 + 路桥费) × (建议价÷底线价)
+       两条线再 × 保底系数；应收 = max(公斤单价 × 计费重量, 当前口径最低收费)
+       计费重量 = max(实际货重, 载货体积 × 体积重系数) */
+    function computeKgQuote(cc){
+      var ratio = (cc.floor > 0 && isFinite(cc.suggest)) ? cc.suggest / cc.floor : 1;
+      var coefF = (isFinite(kgFloorCoef) ? kgFloorCoef : 100) / 100;
+      var dedRaw = cc.vehTrip + cc.drvTrip + calc.pointFee;
+      var poolRaw = cc.energy + cc.maint + (calc.points * calc.pointFee) + cc.waitFee + calc.toll;
+      var dedLine = dedRaw * ratio * coefF;
+      var poolLine = poolRaw * ratio * coefF;
+      var volWeight = (cc.hasVol && isFinite(kgVolCoef)) ? cc.cargoM3 * kgVolCoef : 0;
+      var realKg = cc.hasCargo ? cc.cargoKg : 0;
+      var chargeKg = Math.max(realKg, volWeight);
+      var basis = chargeKg <= 0 ? null : (volWeight > realKg ? '体积重' : '实重');
+      var price = (kgPrice === null || !isFinite(kgPrice)) ? (cc.kgSuggest || 0) : kgPrice;
+      var amount = chargeKg > 0 ? price * chargeKg : 0;
+      var minCur = kgScene === 'pool' ? poolLine : dedLine;
+      var otherLine = kgScene === 'pool' ? dedLine : poolLine;
+      var payable = Math.max(amount, minCur);
+      var triggered = chargeKg > 0 && amount < minCur;
+      return {ratio:ratio, dedRaw:dedRaw, poolRaw:poolRaw, dedLine:dedLine, poolLine:poolLine,
+        volWeight:volWeight, realKg:realKg, chargeKg:chargeKg, basis:basis, price:price,
+        amount:amount, minCur:minCur, otherLine:otherLine, payable:payable, triggered:triggered,
+        effKgPrice: (triggered && chargeKg > 0) ? payable / chargeKg : null};
     }
 
     /* 通用测算：与 computeCalc 逐项同公式，供批量导入逐行调用（参数取当前参数库/系数表） */
@@ -1158,6 +1245,40 @@
       setText('u-kgc-suggest', cc.kgSuggest === null ? NC : money(cc.kgSuggest));
       setText('u-kgy-floor', cc.kgYuanFloor === null ? NC : plain(cc.kgYuanFloor,2) + ' 公斤/元');
       setText('u-kgy-suggest', cc.kgYuanSuggest === null ? NC : plain(cc.kgYuanSuggest,2) + ' 公斤/元');
+      /* --- 按公斤报价（含最低收费） --- */
+      if(kgPrice === null && cc.kgSuggest !== null && cc.kgSuggest > 0){
+        kgPrice = cc.kgSuggest;
+        var kpInit = $('kg-price'); if(kpInit) kpInit.value = plain(kgPrice, 4);
+      }
+      var kq = computeKgQuote(cc);
+      setText('kg-ref-val', cc.kgSuggest === null ? NC : money(cc.kgSuggest) + ' /kg（建议对外价口径）');
+      var dedBtn = $('kg-scene-ded'), poolBtn = $('kg-scene-pool');
+      if(dedBtn) dedBtn.setAttribute('aria-pressed', kgScene === 'ded' ? 'true' : 'false');
+      if(poolBtn) poolBtn.setAttribute('aria-pressed', kgScene === 'pool' ? 'true' : 'false');
+      setText('kg-scene-label', kgScene === 'pool' ? '顺路拼单' : '专车 / 合同');
+      setText('kg-weights', plain(kq.realKg,0) + ' kg / ' + plain(kq.volWeight,0) + ' kg');
+      setText('kg-charge', kq.chargeKg > 0 ? plain(kq.chargeKg,0) + ' kg（按' + kq.basis + '计费）' : '填货重 / 体积后计算');
+      setText('kg-amount', kq.chargeKg > 0 ? money(kq.amount) : '—');
+      setText('kg-ded-line', money(kq.dedLine));
+      setText('kg-pool-line', money(kq.poolLine));
+      setText('kg-min-cur', money(kq.minCur));
+      setText('kg-payable', kq.chargeKg > 0 ? money(kq.payable) : money(kq.minCur));
+      var kgTrig = $('kg-trigger');
+      if(kgTrig){
+        if(kq.chargeKg <= 0){
+          kgTrig.className = 'kg-banner ok';
+          kgTrig.textContent = '填货重 / 体积后计算是否触发保底；无货时按最低收费 ' + money(kq.minCur) + ' 起报。';
+        } else if(kq.triggered){
+          kgTrig.className = 'kg-banner triggered';
+          kgTrig.textContent = '⚠ 已触发保底：公斤计算额 ' + money(kq.amount) + ' 低于当前口径最低收费 ' + money(kq.minCur) + '，按最低收费收 ' + money(kq.payable) + '；触发保底时实际折算公斤单价 ' + money(kq.effKgPrice) + ' /kg。';
+        } else {
+          kgTrig.className = 'kg-banner ok';
+          kgTrig.textContent = '未触发保底：公斤计算额 ' + money(kq.amount) + ' ≥ 当前口径最低收费 ' + money(kq.minCur) + '，按公斤计算额收 ' + money(kq.payable) + '。';
+        }
+      }
+      setText('kg-other', kgScene === 'pool'
+        ? '对照：专车 / 合同口径保底约 ' + money(kq.otherLine) + '（固定成本法）——同一票货若按专车接，最低要收到这个数；拼单价低于它不等于亏，只是固定成本靠其他单摊。'
+        : '对照：顺路拼单口径保底约 ' + money(kq.otherLine) + '（变动成本法）——同一票货若是顺路拼单，最低可降到这个数；低于它接一单亏一单的增量现金。');
       /* 参数库日成本回显 */
       VEHICLES.forEach(function(v){
         var dc = dayCosts(v);
@@ -1418,6 +1539,20 @@
       $('k-c0').value = coef.coop['临时单']; $('k-c1').value = coef.coop['月度框架']; $('k-c2').value = coef.coop['年度合同'];
       $('k-empty').value = coef.empty; $('k-l0').value = coef.loadLow; $('k-l1').value = coef.loadMid; $('k-l2').value = coef.loadHigh;
       $('k-f1').value = coef.loadFee['司机帮卸']; $('k-f2').value = coef.loadFee['自带装卸工'];
+      /* 按公斤报价：场景切换 / 公斤单价 / 体积重系数 / 保底系数 */
+      var dedB = $('kg-scene-ded'), poolB = $('kg-scene-pool');
+      if(dedB) dedB.addEventListener('click', function(){ kgScene = 'ded'; update(); });
+      if(poolB) poolB.addEventListener('click', function(){ kgScene = 'pool'; update(); });
+      var kpIn = $('kg-price');
+      if(kpIn) kpIn.addEventListener('input', function(){ kgPrice = this.value === '' ? 0 : num(this.value, 0); update(); });
+      var refBtn = $('kg-useref');
+      if(refBtn) refBtn.addEventListener('click', function(){
+        var cc0 = computeCalc();
+        if(cc0.kgSuggest !== null && cc0.kgSuggest > 0){ kgPrice = cc0.kgSuggest; if(kpIn) kpIn.value = plain(kgPrice, 4); }
+        update();
+      });
+      var vcIn = $('kg-volcoef'); if(vcIn){ vcIn.value = kgVolCoef; vcIn.addEventListener('input', function(){ kgVolCoef = this.value === '' ? 0 : num(this.value, 0); saveParamsToLocal(); hasSavedParams = true; update(); }); }
+      var fcIn = $('kg-floorcoef'); if(fcIn){ fcIn.value = kgFloorCoef; fcIn.addEventListener('input', function(){ kgFloorCoef = this.value === '' ? 0 : num(this.value, 0); saveParamsToLocal(); hasSavedParams = true; update(); }); }
       /* 其他模块的全局输入 */
       $('p-days').value = days;
       $('p-days').addEventListener('input', function(){ days = Math.max(1, num(this.value, 26)); saveParamsToLocal(); hasSavedParams = true; update(); });
@@ -1445,6 +1580,8 @@
           else { calc.capacity = keepCap; calc.volume = keepVol; }
           renderParams();
           $('p-days').value = days;
+          var rvc = $('kg-volcoef'); if(rvc) rvc.value = kgVolCoef;
+          var rfc = $('kg-floorcoef'); if(rfc) rfc.value = kgFloorCoef;
           syncCalcForm();
           if(saveSt) saveSt.textContent = '✓ 已恢复全部默认参数，本机保存已清除';
           update();

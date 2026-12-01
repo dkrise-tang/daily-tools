@@ -78,6 +78,19 @@ th{color:var(--muted);font-weight:600;font-size:13px}
 footer{color:var(--muted);font-size:12.5px;margin-top:8px}
 a{color:var(--accent)}
 .sens-win{font-weight:700;color:var(--accent)}
+.batch-ta{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--ink);font-size:13.5px;font-family:inherit;margin:8px 0}
+tr.batch-err td{background:var(--danger-bg);color:var(--danger)}
+.diag-bad{color:var(--danger);font-weight:700}
+.diag-warn{color:var(--warn);font-weight:700}
+.diag-ok{color:var(--ok);font-weight:700}
+.file-btn{display:inline-flex;align-items:center;cursor:pointer}
+@media(max-width:760px){
+  .batch-table thead{display:none}
+  .batch-table,.batch-table tbody,.batch-table tr,.batch-table td{display:block;width:100%}
+  .batch-table tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:6px 10px}
+  .batch-table td{border-bottom:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;text-align:right}
+  .batch-table td::before{content:attr(data-label);color:var(--muted);font-size:12.5px;text-align:left;flex:none}
+}
 </style>
 </head>
 <body>
@@ -267,8 +280,41 @@ a{color:var(--accent)}
       <footer>门到门长途报价计算器 · 与城配计算器独立 · 参数仅存本机浏览器（localStorage: mendao_params_v1）</footer>
     </div>
   </div>
+
+  <!-- 批量导入 -->
+  <div class="card" id="batchCard">
+    <h2>④ 批量导入 · 批量生成价格</h2>
+    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的七段模型和当前参数</strong>（含本机已保存的参数）计价；每行同时给出三档整合预设的建议价对比。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出 CSV。</p>
+    <div class="field" style="max-width:340px">
+      <label for="b_preset">批量计价预设（主价格口径，另两档作对比列）</label>
+      <select id="b_preset">
+        <option value="dedicated">专票直发</option>
+        <option value="regional" selected>区域拼载</option>
+        <option value="national">全国网络集散</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">
+      <label class="btn file-btn" for="b_file">上传 CSV / Excel</label>
+      <input id="b_file" type="file" accept=".csv,.xlsx,.xls" style="display:none">
+      <button type="button" class="btn secondary" id="b_template">下载 CSV 模板</button>
+      <button type="button" class="btn secondary" id="b_example">载入示例数据</button>
+    </div>
+    <details>
+      <summary>从 Excel 粘贴</summary>
+      <textarea id="b_paste" class="batch-ta" rows="5" placeholder="从 Excel 复制表格（含表头）后粘贴到这里"></textarea>
+      <button type="button" class="btn" id="b_pasteBtn">解析粘贴内容</button>
+    </details>
+    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用上方全局参数）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用页面当前全局设置）、现有报价元（用于偏差诊断）。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
+    <div id="batchSummary"></div>
+    <div id="batchResult"></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn" id="b_export" style="display:none">导出结果 CSV</button>
+      <span class="toast" id="batchToast"></span>
+    </div>
+  </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -336,9 +382,16 @@ function billWeight(){
 }
 function compute(over){
   var o = over || {};
-  var bw = billWeight();
+  var realW = o.weight!==undefined ? o.weight : num("f_weight",0);
+  var volM3 = o.volume!==undefined ? o.volume : num("f_volume",0);
+  var volW = volM3*num("f_volcoeff",250);
+  var bw = Math.max(realW, volW);
   var tons = bw/1000;
-  var dist = num("f_dist",0);
+  var dist = o.dist!==undefined ? o.dist : num("f_dist",0);
+  var mode = o.mode!==undefined ? o.mode : state.mode;
+  var goodsValue = o.value!==undefined ? o.value : num("f_value",0);
+  var returnRate = o.returnrate!==undefined ? o.returnrate : num("f_returnrate",5);
+  var payDays = o.paydays!==undefined ? o.paydays : num("f_paydays",0);
   var pickuptix = o.pickuptix!==undefined ? o.pickuptix : Math.max(1, num("p_pickuptix",1));
   var dailytons = o.dailytons!==undefined ? o.dailytons : Math.max(0.1, num("p_dailytons",40));
   var truckload = o.truckload!==undefined ? o.truckload : Math.max(1, num("p_truckload",12000));
@@ -350,7 +403,7 @@ function compute(over){
   var originFixedPerKg = num("p_dailyfixed",6000)/(dailytons*1000);
   var s2 = num("p_originvar",0.22)*bw + originFixedPerKg*bw;
   var s3raw, s3note;
-  if(state.mode==="ltl"){
+  if(mode==="ltl"){
     s3raw = num("p_tonkm",0.32)*tons*dist;
     s3note = fmt1(num("p_tonkm",0.32))+" 元/吨公里 × "+fmt1(tons)+" 吨 × "+dist+" km × 返程系数 "+backCoeff.toFixed(3);
   } else {
@@ -362,16 +415,16 @@ function compute(over){
   var s5 = num("p_deliverycost",350)/delivtix;
   var s6 = num("p_receipt",10);
   var reverseBase = (s1+s3+s5)*num("p_reversefactor",1.3);
-  var s7 = (num("f_returnrate",5)/100)*reverseBase;
+  var s7 = (returnRate/100)*reverseBase;
   var subtotal = s1+s2+s3+s4+s5+s6+s7;
-  var damage = num("f_value",0)*(num("p_damagerate",3)/1000);
-  var capital = subtotal*(num("p_capitalrate",5)/100)*num("f_paydays",0)/365;
+  var damage = goodsValue*(num("p_damagerate",3)/1000);
+  var capital = subtotal*(num("p_capitalrate",5)/100)*payDays/365;
   var mgmt = subtotal*(num("p_mgmtrate",3)/100);
   var total = subtotal+damage+capital+mgmt;
   var margin = Math.min(0.9, Math.max(0, num("p_margin",15)/100));
   var price = total/(1-margin);
   return {
-    bw:bw, tons:tons, dist:dist, backCoeff:backCoeff,
+    bw:bw, realW:realW, volW:volW, tons:tons, dist:dist, backCoeff:backCoeff,
     segs:[
       {name:"1 · 提货", amt:s1, note:fmt(num("p_pickupcost",300))+"/趟 ÷ "+pickuptix+" 票"},
       {name:"2 · 始发操作", amt:s2, note:"变动 "+fmt1(num("p_originvar",0.22))+"/kg + 固定摊 "+fmt1(originFixedPerKg)+"/kg"},
@@ -379,11 +432,11 @@ function compute(over){
       {name:"4 · 目的操作", amt:s4, note:fmt1(num("p_destvar",0.15))+"/kg"+(num("p_destfixed",0)>0?" + 固定 "+fmt(num("p_destfixed",0)):"")},
       {name:"5 · 末端配送", amt:s5, note:fmt(num("p_deliverycost",350))+"/趟 ÷ "+delivtix+" 票"},
       {name:"6 · 回单", amt:s6, note:"按票固定"},
-      {name:"7 · 退货预提", amt:s7, note:"退货率 "+num("f_returnrate",5)+"% × 逆向成本 "+fmt(reverseBase)}
+      {name:"7 · 退货预提", amt:s7, note:"退货率 "+returnRate+"% × 逆向成本 "+fmt(reverseBase)}
     ],
     hidden:[
       {name:"货损准备金", amt:damage, note:"货值 × "+(num("p_damagerate",3)/10).toFixed(2)+"%"},
-      {name:"资金成本", amt:capital, note:"账期 "+num("f_paydays",0)+" 天 × 年化 "+num("p_capitalrate",5)+"%"},
+      {name:"资金成本", amt:capital, note:"账期 "+payDays+" 天 × 年化 "+num("p_capitalrate",5)+"%"},
       {name:"管理分摊", amt:mgmt, note:"小计 × "+num("p_mgmtrate",3)+"%"}
     ],
     subtotal:subtotal, total:total, price:price,
@@ -510,6 +563,207 @@ $("addSampleBtn").addEventListener("click", function(){
   a.push({ line:$("s_line").value.trim()||"未填线路", mode:$("s_mode").value, caliber:$("s_caliber").value, unit:$("s_unit").value, type:$("s_type").value, price:price, source:$("s_source").value.trim(), date:$("s_date").value||"2026-12-01" });
   setSamples(a); renderSamples();
   $("sampleToast").textContent = "样本已保存到本机 ✓"; setTimeout(function(){ $("sampleToast").textContent=""; }, 2000);
+});
+
+/* ---------- 批量导入 ---------- */
+var batchPreset = "regional";
+var batchResults = [];
+var lastArrays = null;
+var PRESET_ORDER = ["dedicated","regional","national"];
+function batchToast(msg){ var t=$("batchToast"); t.textContent=msg; setTimeout(function(){ t.textContent=""; }, 3000); }
+function esc(s){ return String(s===null||s===undefined?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function presetOver(key, bw){
+  if(key==="dedicated") return {pickuptix:1, dailytons:5, truckload:bw, backhaul:0, delivtix:1};
+  if(key==="national") return {pickuptix:15, dailytons:150, truckload:26000, backhaul:80, delivtix:8};
+  return {pickuptix:6, dailytons:40, truckload:12000, backhaul:50, delivtix:4};
+}
+function mergeOver(a,b){ var o={},k; for(k in a) o[k]=a[k]; for(k in b) o[k]=b[k]; return o; }
+function parseDelimited(text){
+  var rows=[], row=[], cur="", inQ=false, delim=",";
+  var nl = text.indexOf("\n"); var firstLine = nl>=0 ? text.slice(0,nl) : text;
+  if(firstLine.indexOf("\t")>=0) delim="\t"; else if(firstLine.indexOf(";")>=0 && firstLine.indexOf(",")<0) delim=";";
+  for(var i=0;i<text.length;i++){ var ch=text[i];
+    if(inQ){ if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else inQ=false; } else cur+=ch; }
+    else if(ch==='"') inQ=true;
+    else if(ch===delim){ row.push(cur); cur=""; }
+    else if(ch==="\n"){ row.push(cur); cur=""; rows.push(row); row=[]; }
+    else if(ch!=="\r") cur+=ch;
+  }
+  if(cur!=="" || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim()!==""; }); });
+}
+function mapHeader(h){
+  var s = String(h===null||h===undefined?"":h).replace(/[\s（）()]/g,"");
+  if(/现有|现价|承运商报价/.test(s)) return "existing";
+  if(/线路|路线/.test(s)) return "line";
+  if(/始发|起点|出发/.test(s)) return "from";
+  if(/目的|终点|到达/.test(s)) return "to";
+  if(/距离|公里|里程/.test(s)) return "dist";
+  if(/实重|重量|货重/.test(s)) return "weight";
+  if(/体积|方数|立方/.test(s)) return "volume";
+  if(/件数/.test(s)) return "pieces";
+  if(/货值/.test(s)) return "value";
+  if(/退货/.test(s)) return "returnrate";
+  if(/账期/.test(s)) return "paydays";
+  if(/模式|车型/.test(s)) return "mode";
+  return null;
+}
+function pf(s){ if(s===null||s===undefined||String(s).trim()==="") return NaN; var v=parseFloat(String(s).replace(/[,，¥元]/g,"")); return isFinite(v)?v:NaN; }
+function evalRow(rec, idx){
+  var errs=[];
+  var line = (rec.line||"").trim() || ((rec.from&&rec.to) ? String(rec.from).trim()+"—"+String(rec.to).trim() : "");
+  if(!line) errs.push("缺线路名（或始发+目的）");
+  var dist = pf(rec.dist); if(isNaN(dist)) errs.push("缺干线距离"); else if(dist<=0) errs.push("干线距离须 > 0");
+  var weight = pf(rec.weight); if(isNaN(weight)) errs.push("缺实重"); else if(weight<=0) errs.push("实重须 > 0");
+  var volume = pf(rec.volume); if(isNaN(volume)) errs.push("缺体积"); else if(volume<=0) errs.push("体积须 > 0");
+  var mode = state.mode;
+  if(rec.mode && String(rec.mode).trim()!==""){ var m=String(rec.mode).trim();
+    if(m==="零担" || /ltl/i.test(m)) mode="ltl";
+    else if(m==="整车" || /ftl/i.test(m)) mode="ftl";
+    else errs.push("干线模式无法识别：「"+m+"」");
+  }
+  if(errs.length) return { ok:false, idx:idx, line:line||("第 "+(idx+1)+" 行"), reason:errs.join("；") };
+  var pieces = pf(rec.pieces); if(isNaN(pieces)) pieces = 20;
+  var value = pf(rec.value); if(isNaN(value)) value = 0;
+  var rr = pf(rec.returnrate); if(isNaN(rr)) rr = num("f_returnrate",5);
+  var pd = pf(rec.paydays); if(isNaN(pd)) pd = 0;
+  var base = { dist:dist, weight:weight, volume:volume, mode:mode, value:value, returnrate:rr, paydays:pd };
+  var bwPre = Math.max(weight, volume*num("f_volcoeff",250));
+  var prices={}, main=null, trunk=0;
+  PRESET_ORDER.forEach(function(k){ var r=compute(mergeOver(base, presetOver(k, bwPre))); prices[k]=r.price; if(k===batchPreset){ main=r; trunk=r.segs[2].amt; } });
+  var existing = pf(rec.existing); if(isNaN(existing)) existing = null;
+  var dev=null, diag="";
+  if(existing!==null && main.price>0){ dev=(existing-main.price)/main.price*100; diag = dev<0 ? "亏损风险" : dev<5 ? "偏低" : dev<=25 ? "合理" : dev<=50 ? "偏高" : "明显偏高"; }
+  return { ok:true, idx:idx, line:line, from:(rec.from||"").trim(), to:(rec.to||"").trim(), dist:dist, weight:weight, volume:volume,
+    pieces:pieces, value:value, returnrate:rr, paydays:pd, mode:mode,
+    bw:main.bw, win:(main.volW>main.realW ? "体积重胜出" : (main.volW===main.realW ? "实重与体积重相同" : "实重胜出")),
+    cost:main.total, price:main.price, perKg:main.perKg, prices:prices, trunk:trunk, existing:existing, dev:dev, diag:diag };
+}
+function processBatch(arrays){
+  if(!arrays || !arrays.length){ batchToast("没有读到数据行"); return; }
+  var head = arrays[0].map(mapHeader);
+  if(head.indexOf("dist")<0 || head.indexOf("weight")<0 || head.indexOf("volume")<0){ batchToast("没认出表头（需含距离 / 实重 / 体积列），请用模板表头"); return; }
+  lastArrays = arrays;
+  batchResults = [];
+  for(var r=1;r<arrays.length;r++){
+    var rec={}, cells=arrays[r];
+    head.forEach(function(k,i){ if(k) rec[k] = cells[i]===undefined||cells[i]===null ? "" : String(cells[i]); });
+    batchResults.push(evalRow(rec, r-1));
+  }
+  renderBatch();
+}
+function diagClass(d){ return d==="亏损风险"||d==="明显偏高" ? "diag-bad" : d==="合理" ? "diag-ok" : "diag-warn"; }
+function renderBatch(){
+  var okRows = batchResults.filter(function(r){ return r.ok; });
+  var failRows = batchResults.filter(function(r){ return !r.ok; });
+  var totTons = okRows.reduce(function(s,r){ return s+r.bw/1000; }, 0);
+  var totByPreset = { dedicated:0, regional:0, national:0 };
+  okRows.forEach(function(r){ PRESET_ORDER.forEach(function(k){ totByPreset[k]+=r.prices[k]; }); });
+  var exRows = okRows.filter(function(r){ return r.existing!==null; });
+  var exTotal = exRows.reduce(function(s,r){ return s+r.existing; }, 0);
+  var selTotal = exRows.reduce(function(s,r){ return s+r.price; }, 0);
+  var highRows = exRows.filter(function(r){ return r.diag==="偏高"||r.diag==="明显偏高"; }).length;
+  var sumHtml = "<div class='bill-note'>成功 <strong>"+okRows.length+"</strong> 行 · 失败 <strong>"+failRows.length+"</strong> 行 · 总计费重量 <strong>"+totTons.toFixed(3)+" 吨</strong><br>"
+    + "三档建议价总计：专票直发 <strong>"+fmt(totByPreset.dedicated)+"</strong> · 区域拼载 <strong>"+fmt(totByPreset.regional)+"</strong> · 全国网络集散 <strong>"+fmt(totByPreset.national)+"</strong>（当前主口径："+PRESETS[batchPreset].label+"）";
+  if(exRows.length){
+    sumHtml += "<br>有现有报价 "+exRows.length+" 行：现有总计 "+fmt(exTotal)+"，与所选预设总计 "+fmt(selTotal)+" 差额 <strong>"+fmt(exTotal-selTotal)+"</strong>；偏高行占比 "+(highRows/exRows.length*100).toFixed(0)+"%（"+highRows+"/"+exRows.length+"）";
+  }
+  sumHtml += "</div>";
+  if(okRows.some(function(r){ return r.value===0; })) sumHtml += "<p class='hint'>注：货值缺省为 0 的行，货损准备金按 0 计。</p>";
+  $("batchSummary").innerHTML = sumHtml;
+
+  var others = PRESET_ORDER.filter(function(k){ return k!==batchPreset; });
+  var html = "<div style='overflow-x:auto'><table class='batch-table'><thead><tr><th>线路</th><th>计费重量</th><th>完全成本（底线）</th><th>建议价（"+PRESETS[batchPreset].label+"）</th><th>元/kg</th><th>"+PRESETS[others[0]].label+"价</th><th>"+PRESETS[others[1]].label+"价</th><th>干线段</th><th>现有报价 / 偏差 / 诊断</th><th>操作</th></tr></thead><tbody>";
+  batchResults.forEach(function(r){
+    if(!r.ok){
+      html += "<tr class='batch-err'><td data-label='线路'>"+esc(r.line)+"</td><td colspan='9' style='text-align:left'>⚠ "+esc(r.reason)+"（已跳过计价）</td></tr>";
+      return;
+    }
+    var exCell = "—";
+    if(r.existing!==null) exCell = fmt(r.existing)+"<br><span class='num'>"+(r.dev>=0?"+":"")+r.dev.toFixed(1)+"%</span> <span class='"+diagClass(r.diag)+"'>"+r.diag+"</span>";
+    html += "<tr><td data-label='线路'>"+esc(r.line)+"<br><span style='color:var(--muted);font-size:12px'>"+r.dist+" km · "+(r.mode==="ltl"?"零担":"整车")+"</span></td>"
+      + "<td data-label='计费重量' class='num'>"+fmt1(r.bw)+" kg<br><span style='font-size:12px;color:var(--muted)'>"+r.win+"</span></td>"
+      + "<td data-label='完全成本' class='num'>"+fmt(r.cost)+"</td>"
+      + "<td data-label='建议价' class='num'><strong>"+fmt(r.price)+"</strong></td>"
+      + "<td data-label='元/kg' class='num'>¥"+r.perKg.toFixed(2)+"</td>"
+      + "<td data-label='"+PRESETS[others[0]].label+"' class='num'>"+fmt(r.prices[others[0]])+"</td>"
+      + "<td data-label='"+PRESETS[others[1]].label+"' class='num'>"+fmt(r.prices[others[1]])+"</td>"
+      + "<td data-label='干线段' class='num'>"+fmt(r.trunk)+"</td>"
+      + "<td data-label='现有/诊断'>"+exCell+"</td>"
+      + "<td data-label='操作'><button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px' data-bring='"+r.idx+"'>带入单票计算器</button></td></tr>";
+  });
+  html += "</tbody></table></div>";
+  $("batchResult").innerHTML = html;
+  $("b_export").style.display = batchResults.length ? "" : "none";
+  var btns = document.querySelectorAll("[data-bring]");
+  for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click", function(){
+    var r = batchResults[parseInt(this.getAttribute("data-bring"),10)]; if(!r || !r.ok) return;
+    if(r.from) $("f_from").value = r.from;
+    if(r.to) $("f_to").value = r.to;
+    if(!r.from && r.line){ var parts = r.line.split(/—|->|→|-/); if(parts.length>=2){ $("f_from").value = parts[0].trim(); $("f_to").value = parts[parts.length-1].trim(); } }
+    $("f_dist").value = r.dist; $("f_weight").value = r.weight; $("f_volume").value = r.volume;
+    $("f_pieces").value = r.pieces; $("f_value").value = r.value; $("f_returnrate").value = r.returnrate; $("f_paydays").value = r.paydays;
+    state.mode = r.mode; refreshModeButtons();
+    applyPreset(batchPreset);
+    batchToast("已带入单票计算器（预设："+PRESETS[batchPreset].label+"）");
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }); }
+}
+function downloadBlob(content, filename, type){
+  var blob = new Blob([content], { type:type||"text/plain;charset=utf-8" });
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 300);
+}
+var BATCH_EXAMPLE = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,现有报价(元)\n"
+  + "北京—上海（重货）,北京,上海,1300,2000,5,40,80000,3,30,零担,3600\n"
+  + "北京—上海（泡货）,北京,上海,1300,800,4,20,50000,5,0,零担,1500\n"
+  + "北京—义乌（小票）,北京,义乌,1410,150,0.8,8,12000,8,0,零担,\n"
+  + "上海—北京（整车大票）,上海,北京,1300,8000,30,120,300000,2,60,整车,9800\n"
+  + "北京—天津（缺距离）,北京,天津,,500,2,10,20000,5,0,零担,";
+$("b_preset").addEventListener("change", function(){ batchPreset = this.value; if(lastArrays) processBatch(lastArrays); });
+$("b_example").addEventListener("click", function(){ processBatch(parseDelimited(BATCH_EXAMPLE)); batchToast("示例数据已载入并计价"); });
+$("b_template").addEventListener("click", function(){
+  var tpl = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,现有报价(元)\n北京—上海,北京,上海,1300,800,4,20,50000,5,0,零担,\n";
+  downloadBlob("﻿"+tpl, "门到门批量报价模板.csv", "text/csv;charset=utf-8");
+});
+$("b_pasteBtn").addEventListener("click", function(){
+  var t = $("b_paste").value; if(!t.trim()){ batchToast("请先粘贴表格内容"); return; }
+  processBatch(parseDelimited(t));
+});
+$("b_file").addEventListener("change", function(){
+  var f = this.files[0]; if(!f) return;
+  var name = f.name.toLowerCase();
+  if(name.slice(-4)===".csv" || name.slice(-4)===".txt"){
+    var rd = new FileReader();
+    rd.onload = function(){ processBatch(parseDelimited(String(rd.result))); };
+    rd.readAsText(f);
+  } else {
+    if(typeof XLSX === "undefined"){ batchToast("Excel 解析库未加载，请改用 CSV 或粘贴"); this.value=""; return; }
+    var rd2 = new FileReader();
+    rd2.onload = function(){
+      try{
+        var wb = XLSX.read(new Uint8Array(rd2.result), { type:"array" });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var arr = XLSX.utils.sheet_to_json(ws, { header:1, raw:true });
+        processBatch(arr.map(function(r){ return r.map(function(c){ return c===null||c===undefined ? "" : String(c); }); }));
+      }catch(e){ batchToast("Excel 解析失败，请改用 CSV 或粘贴"); }
+    };
+    rd2.readAsArrayBuffer(f);
+  }
+  this.value = "";
+});
+$("b_export").addEventListener("click", function(){
+  if(!batchResults.length) return;
+  var others = PRESET_ORDER.filter(function(k){ return k!==batchPreset; });
+  var lines = ["线路,距离km,实重kg,体积m³,计费重量kg,计费胜出,完全成本（底线）,建议价（"+PRESETS[batchPreset].label+"）,元/kg,"+PRESETS[others[0]].label+"建议价,"+PRESETS[others[1]].label+"建议价,干线段,现有报价,偏差%,诊断,状态/备注"];
+  function csvq(v){ v=String(v===null||v===undefined?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+  batchResults.forEach(function(r){
+    if(!r.ok){ lines.push([csvq(r.line),"","","","","","","","","","","","","","",csvq("错误："+r.reason)].join(",")); return; }
+    lines.push([csvq(r.line), r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, r.cost.toFixed(2), r.price.toFixed(2), r.perKg.toFixed(2), r.prices[others[0]].toFixed(2), r.prices[others[1]].toFixed(2), r.trunk.toFixed(2), r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, "已计价"].join(","));
+  });
+  var d = new Date(); var ds = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  downloadBlob("﻿"+lines.join("\n"), "门到门批量报价-"+ds+".csv", "text/csv;charset=utf-8");
+  batchToast("已导出 CSV");
 });
 
 /* ---------- 初始化 ---------- */

@@ -325,8 +325,16 @@
             <div class="card">
               <h3 style="margin-top:0">一、线路与作业条件</h3>
               <div class="form-grid">
-                <div class="field"><label for="c-vehicle">车型</label>
-                  <select id="c-vehicle"></select><span class="hint">参数自动取自成本参数库</span></div>
+                <div class="field" style="grid-column:1/-1"><label for="c-vehicle">车型</label>
+                  <select id="c-vehicle"></select><span class="hint">装载参数自动取自成本参数库（含本机已保存的参数）；下方可临时调整，仅本次计算生效</span></div>
+                <div class="field"><label for="c-capacity">额定载重 kg（可改）</label>
+                  <input type="number" id="c-capacity" min="0" step="50" /><span class="hint">切换车型时自动带入该车型参数库的值；改这里只按改后值算重量装载率与告警，不写回参数库，价格金额不受影响</span></div>
+                <div class="field"><label for="c-volume">额定容积 m³（可改）</label>
+                  <input type="number" id="c-volume" min="0" step="0.5" /><span class="hint">切换车型时自动带入该车型参数库的值；改这里只按改后值算体积装载率与超方告警，不写回参数库，价格金额不受影响</span></div>
+                <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+                  <span class="small" id="c-override-msg" role="status">当前使用车型标准值（取自参数库）</span>
+                  <button class="btn ghost sm" id="c-restore-cap" type="button">恢复车型标准值</button>
+                </div>
                 <div class="field"><label for="c-km">单程里程（km）</label>
                   <input type="number" id="c-km" min="0" step="0.5" /><span class="hint">仓库到最后一站的单程里程</span></div>
                 <div class="field"><label for="c-points">配送点位数（个）</label>
@@ -352,9 +360,9 @@
                 <div class="field"><label for="c-loadrate">装载率（%）</label>
                   <input type="number" id="c-loadrate" min="0" max="100" step="1" /><span class="hint">装载越低，低效系数越高（计价系数用）</span></div>
                 <div class="field"><label for="c-cargokg">单趟载货重量（kg）</label>
-                  <input type="number" id="c-cargokg" min="0" step="10" /><span class="hint">示例场景预填 1200kg；用于车公里 / 吨公里 / 公斤指标。4.2 米车型重量按 2.5 吨参考线看（体积优先），重量装载率按参数库额定载重自动算</span><span class="hint" id="c-cargo-warn" style="color:var(--warn-ink);font-weight:700" hidden></span></div>
+                  <input type="number" id="c-cargokg" min="0" step="10" /><span class="hint">示例场景预填 1200kg；用于车公里 / 吨公里 / 公斤指标。重量装载率按上方「额定载重（可改）」自动算；4.2 米车型默认按 2.5 吨参考线看（体积优先）</span><span class="hint" id="c-cargo-warn" style="color:var(--warn-ink);font-weight:700" hidden></span></div>
                 <div class="field"><label for="c-cargom3">单趟载货体积（m³）</label>
-                  <input type="number" id="c-cargom3" min="0" step="0.1" /><span class="hint">示例场景预填 5.0 m³；体积装载率 = 载货体积 ÷ 额定容积（4.2 米车型 7 立方），为主指标</span><span class="hint" id="c-vol-warn" style="color:var(--danger);font-weight:700" hidden></span></div>
+                  <input type="number" id="c-cargom3" min="0" step="0.1" /><span class="hint">示例场景预填 5.0 m³；体积装载率 = 载货体积 ÷ 上方「额定容积（可改）」（4.2 米车型默认 7 立方），为主指标</span><span class="hint" id="c-vol-warn" style="color:var(--danger);font-weight:700" hidden></span></div>
                 <div class="field"><label for="c-toll">路桥停车预估（元/趟）</label>
                   <input type="number" id="c-toll" min="0" step="1" /></div>
                 <div class="field"><label for="c-margin">目标毛利率（%）</label>
@@ -426,7 +434,7 @@
               <div class="kv"><span>公斤成本 · 建议价口径（元/公斤）</span><b class="num outval" id="u-kgc-suggest">—</b></div>
               <div class="kv"><span>公斤/元 · 底线价口径（1 元能运多少公斤）</span><b class="num" id="u-kgy-floor">—</b></div>
               <div class="kv"><span>公斤/元 · 建议价口径（1 元能运多少公斤）</span><b class="num outval" id="u-kgy-suggest">—</b></div>
-              <p class="small" style="margin-bottom:0">公斤/元 ＝ 货重 ÷ 价格，与元/公斤互为倒数：元/公斤看「运 1 公斤花多少钱」，公斤/元看「花 1 元能运多少公斤」。装载判断以体积装载率为主：4.2 米车型额定容积 7 m³、额定载重 2500kg，体积优先、重量作参考，重量超过 2.5 吨参考线只提示核对、不按超限处理；体积超过额定容积才提示超方换车。吨公里只按去程有货里程计，返程空驶不产生吨公里但产生成本，会抬高吨公里成本（口径详见「价格模型」）。</p>
+              <p class="small" style="margin-bottom:0">公斤/元 ＝ 货重 ÷ 价格，与元/公斤互为倒数：元/公斤看「运 1 公斤花多少钱」，公斤/元看「花 1 元能运多少公斤」。装载判断以体积装载率为主：额定值取上方「额定载重 / 额定容积（可改）」（默认 4.2 米车型 2500kg / 7 m³），体积优先、重量作参考，重量超过当前额定载重参考线只提示核对、不按超限处理；体积超过当前额定容积才提示超方换车。吨公里只按去程有货里程计，返程空驶不产生吨公里但产生成本，会抬高吨公里成本（口径详见「价格模型」）。</p>
             </div>
             <div class="card" style="margin-top:14px">
               <h3 style="margin-top:0">三、成本拆解明细</h3>
@@ -458,11 +466,20 @@
       <!-- ================= 模块3 成本参数库 ================= -->
       <section id="tab-params" role="tabpanel" hidden>
         <h1>成本参数库 · 价格模型参数</h1>
-        <p class="lede">以下均为北京门店配送的合理示例值，不是真实市场成交价，也不是任何一家公司的底价。改任意参数，报价计算器、行情区间、典型线路同步重算。装载标准：4.2 米车型按门店配送口径统一为额定载重 2500kg、额定容积 7 m³，体积优先、重量作参考；新能源微面（500kg / 4.5 m³）与 6.8 厢式（8000kg / 38 m³）的载重与容积为示例值。额定载重用于重量装载率与吨公里 / 公斤指标，额定容积用于体积装载率，均可按实际车辆修改。</p>
+        <p class="lede">以下均为北京门店配送的合理示例值，不是真实市场成交价，也不是任何一家公司的底价。改任意参数，报价计算器、导入模块、行情区间、典型线路同步重算（统一读同一份当前参数）。装载标准：4.2 米车型按门店配送口径统一为额定载重 2500kg、额定容积 7 m³，体积优先、重量作参考；新能源微面（500kg / 4.5 m³）与 6.8 厢式（8000kg / 38 m³）的载重与容积为示例值。额定载重用于重量装载率与吨公里 / 公斤指标，额定容积用于体积装载率，均可按实际车辆修改。</p>
+        <div class="card" style="margin:12px 0">
+          <h3 style="margin-top:0">本机保存 · 长期生效</h3>
+          <p style="margin:0 0 8px"><b>参数修改后自动保存在本机浏览器，下次打开继续生效。</b>只保存在你自己的浏览器里——每位访问者各自的浏览器本地存储、互不影响；换设备、换浏览器或清除浏览器数据后，会回到内置默认值。计算器里的临时调整不会写到这里。</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <button class="btn danger sm" id="p-restore-defaults" type="button">恢复全部默认参数</button>
+            <span class="small" id="p-save-status" role="status"></span>
+          </div>
+          <p class="tiny" style="margin:8px 0 0">恢复默认会清除本机保存的全部参数（含额定载重、额定容积、其余成本参数与每月天数），回到页面内置示例值。点一次先确认，再点一次才执行。</p>
+        </div>
         <div class="card" style="margin:12px 0">
           <div class="form-grid" style="max-width:520px">
             <div class="field" style="margin-bottom:0"><label for="p-days">每月摊销 / 计薪天数（天）</label>
-              <input type="number" id="p-days" min="1" step="1" /><span class="hint">车辆日固定 = (租金+保险) ÷ 天数；司机日成本 = (月薪+社保) ÷ 天数</span></div>
+              <input type="number" id="p-days" min="1" step="1" /><span class="hint">车辆日固定 = (租金+保险) ÷ 天数；司机日成本 = (月薪+社保) ÷ 天数；修改后同样自动保存到本机</span></div>
           </div>
         </div>
         <div class="grid grid-2" id="param-cards"></div>
@@ -708,6 +725,45 @@
     };
     /* 区域/限行系数说明：现有模型全车型共用同一张 coef.region 表（五环内 1.15 / 五环-六环 1.05 / 六环外 1.00），不按车型另设限行加价；「新能源4.2冷藏」与「新能源4.2厢式」同档处理——同为新能源、不限行，共用该表，不吃燃油车的限行加价。 */
     var days = 26;
+    /* ================= 参数本机保存（localStorage） =================
+       key: chengpei_params_v1 —— 保存成本参数库全部参数 + 每月天数。
+       只存在访问者自己的浏览器里，互不影响；无保存时用上方内置默认值。 */
+    var PARAMS_STORAGE_KEY = 'chengpei_params_v1';
+    var DEFAULT_DAYS = 26;
+    var DEFAULT_PARAMS = JSON.parse(JSON.stringify(params));
+    function saveParamsToLocal(){
+      try{
+        localStorage.setItem(PARAMS_STORAGE_KEY, JSON.stringify({v:1, days:days, params:params}));
+        var st = document.getElementById('p-save-status');
+        if(st) st.textContent = '✓ 已自动保存到本机浏览器（' + new Date().toLocaleTimeString('zh-CN',{hour12:false}) + '），下次打开继续生效';
+        return true;
+      }catch(e){ return false; }
+    }
+    function loadParamsFromLocal(){
+      try{
+        var raw = localStorage.getItem(PARAMS_STORAGE_KEY);
+        if(!raw) return false;
+        var data = JSON.parse(raw);
+        if(!data || !data.params) return false;
+        VEHICLES.forEach(function(v){
+          var saved = data.params[v]; if(!saved) return;
+          Object.keys(DEFAULT_PARAMS[v]).forEach(function(k){
+            if(k === 'note') return;
+            if(saved[k] !== undefined && saved[k] !== null && saved[k] !== '') params[v][k] = saved[k];
+          });
+        });
+        var d = parseFloat(data.days);
+        if(isFinite(d) && d >= 1) days = d;
+        return true;
+      }catch(e){ return false; }
+    }
+    var hasSavedParams = loadParamsFromLocal();
+    function restoreDefaultParams(){
+      try{ localStorage.removeItem(PARAMS_STORAGE_KEY); }catch(e){}
+      params = JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+      days = DEFAULT_DAYS;
+      hasSavedParams = false;
+    }
     var coef = {
       period:{'平峰':1,'早高峰':1.15,'夜间':1.2},
       region:{'五环内':1.15,'五环-六环':1.05,'六环外':1},
@@ -718,6 +774,13 @@
     var calc = {vehicle:'新能源4.2厢式', km:35, points:6, multi:true, pointFee:20, freeWait:30, actualWait:50,
       waitPrice:35, load:'司机帮卸', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:80,
       empty:true, toll:20, margin:15, vat:9, taxIncl:true, monthlyTrips:22, tripsPerDay:1, mgmt:10, cargoKg:1200, cargoM3:5.0};
+    /* 计算器临时覆盖：默认带入当前车型参数库值（含本机保存值）；用户在计算器里改只改这两个字段，不写回 params、不存 localStorage */
+    calc.capacity = params[calc.vehicle].capacity;
+    calc.volume = params[calc.vehicle].volume;
+    function calcOverrideActive(){
+      var p = params[calc.vehicle]; if(!p) return false;
+      return Number(calc.capacity) !== Number(p.capacity) || Number(calc.volume) !== Number(p.volume);
+    }
 
     var LALA_MAP = {'新能源微面':'小面包车','新能源4.2厢式':'中货车','燃油4.2厢式':'中货车','6.8厢式':'6.8米大货车','4.2冷藏':null,'新能源4.2冷藏':null};
     var LALA_VEHICLES = ['小面包车','中面包车','小货车','中货车','6.8米大货车'];
@@ -788,11 +851,11 @@
       var suggest = calc.margin >= 100 ? 0 : floor / (1 - calc.margin/100);
       var suggestTax = calc.taxIncl ? suggest : suggest * (1 + calc.vat/100);
       var floorTax = calc.taxIncl ? floor : floor * (1 + calc.vat/100);
-      /* 单位成本指标：车公里 / 吨公里 / 公斤 */
-      var capKg = p.capacity || 0;
+      /* 单位成本指标：车公里 / 吨公里 / 公斤 —— 额定值优先用计算器临时覆盖（calc.capacity/volume），未覆盖时即参数库值；不参与价格金额计算 */
+      var capKg = isFinite(calc.capacity) ? calc.capacity : (p.capacity || 0);
       var cargoKg = isFinite(calc.cargoKg) ? calc.cargoKg : 0;
       var hasCargo = cargoKg > 0;
-      var capM3 = p.volume || 0;
+      var capM3 = isFinite(calc.volume) ? calc.volume : (p.volume || 0);
       var cargoM3 = isFinite(calc.cargoM3) ? calc.cargoM3 : 0;
       var hasVol = cargoM3 > 0;
       var tonKm = hasCargo ? cargoKg/1000 * calc.km : 0;
@@ -915,7 +978,12 @@
       wrap.querySelectorAll('input[data-pveh], select[data-pveh]').forEach(function(el){
         el.addEventListener('input', function(){
           var v = el.getAttribute('data-pveh'), k = el.getAttribute('data-pkey');
+          var wasCurrent = (v === calc.vehicle) && (k === 'capacity' || k === 'volume') && !calcOverrideActive();
           params[v][k] = (k === 'etype') ? el.value : num(el.value, 0);
+          /* 计算器未做临时覆盖时，参数库装载值同步到计算器带入值；已临时覆盖则不冲掉用户的临时值 */
+          if(wasCurrent){ calc.capacity = params[calc.vehicle].capacity; calc.volume = params[calc.vehicle].volume; var ci = $('c-capacity'); if(ci) ci.value = calc.capacity; var vi = $('c-volume'); if(vi) vi.value = calc.volume; }
+          saveParamsToLocal();
+          hasSavedParams = true;
           update();
         });
       });
@@ -1057,8 +1125,19 @@
       setText('u-volrate', cc.volRate === null ? '填体积后计算' : plain(cc.volRate*100,1) + '%' + (volOver ? '（超方）' : ''));
       var vrEl = $('u-volrate'); if(vrEl) vrEl.style.color = volOver ? 'var(--danger)' : '';
       var wOver = cc.weightRate !== null && cc.weightRate > 1;
-      setText('u-weightrate', cc.weightRate === null ? '—' : plain(cc.weightRate*100,1) + '%' + (wOver ? '（超过2.5吨参考线）' : ''));
+      setText('u-weightrate', cc.weightRate === null ? '—' : plain(cc.weightRate*100,1) + '%' + (wOver ? '（超过当前额定载重 ' + plain(cc.capacity,0) + ' kg 参考线）' : ''));
       var wrEl = $('u-weightrate'); if(wrEl) wrEl.style.color = wOver ? 'var(--warn-ink)' : '';
+      /* 计算器临时覆盖提示 */
+      var ovEl = $('c-override-msg');
+      if(ovEl){
+        if(calcOverrideActive()){
+          ovEl.textContent = '已临时调整，仅本次计算生效（额定载重 ' + plain(cc.capacity,0) + ' kg / 额定容积 ' + plain(cc.volume,1) + ' m³，未写入参数库；参数库标准值为 ' + plain(cc.p.capacity,0) + ' kg / ' + plain(cc.p.volume,1) + ' m³）';
+          ovEl.style.color = 'var(--warn-ink)'; ovEl.style.fontWeight = '700';
+        } else {
+          ovEl.textContent = '当前使用车型标准值（取自参数库：' + plain(cc.p.capacity,0) + ' kg / ' + plain(cc.p.volume,1) + ' m³）';
+          ovEl.style.color = ''; ovEl.style.fontWeight = '';
+        }
+      }
       var vvEl = $('c-vol-warn');
       if(vvEl){
         if(volOver){ vvEl.hidden = false; vvEl.textContent = '⚠ 超方：载货体积 ' + plain(cc.cargoM3,1) + ' m³ 已超过该车型额定容积 ' + plain(cc.volume,1) + ' m³（体积装载率 ' + plain(cc.volRate*100,1) + '%），请换更大车型或减货分趟'; }
@@ -1066,7 +1145,7 @@
       }
       var cwEl = $('c-cargo-warn');
       if(cwEl){
-        if(wOver){ cwEl.hidden = false; cwEl.textContent = '提示：货重 ' + plain(cc.cargoKg,0) + ' kg，重量装载率 ' + plain(cc.weightRate*100,1) + '%，重量超过2.5吨参考线，请核对（门店配送以体积装载为主，重量仅作参考）'; }
+        if(wOver){ cwEl.hidden = false; cwEl.textContent = '提示：货重 ' + plain(cc.cargoKg,0) + ' kg，重量装载率 ' + plain(cc.weightRate*100,1) + '%，重量超过当前额定载重 ' + plain(cc.capacity,0) + ' kg 参考线，请核对（门店配送以体积装载为主，重量仅作参考）'; }
         else { cwEl.hidden = true; cwEl.textContent = ''; }
       }
       setText('u-vehkmc-floor', cc.vehKmFloor === null ? '—' : money(cc.vehKmFloor));
@@ -1252,6 +1331,7 @@
         btn.addEventListener('click', function(){
           var L = LINES[+btn.getAttribute('data-line')];
           calc.vehicle = L.vehicle; calc.km = L.km; calc.points = L.points; calc.multi = true;
+          calc.capacity = params[L.vehicle].capacity; calc.volume = params[L.vehicle].volume;
           calc.pointFee = params[L.vehicle].point; calc.waitPrice = params[L.vehicle].wait;
           calc.freeWait = 30; calc.actualWait = 30; calc.load = '司机帮卸';
           calc.period = '平峰'; calc.region = L.region; calc.coop = '月度框架';
@@ -1268,7 +1348,10 @@
     'use strict';
     /* ================= 计算器表单同步与绑定 ================= */
     function syncCalcForm(){
-      $('c-vehicle').value = calc.vehicle; $('c-km').value = calc.km; $('c-points').value = calc.points;
+      $('c-vehicle').value = calc.vehicle;
+      var capEl = $('c-capacity'); if(capEl) capEl.value = calc.capacity;
+      var volEl = $('c-volume'); if(volEl) volEl.value = calc.volume;
+      $('c-km').value = calc.km; $('c-points').value = calc.points;
       $('c-multi').value = calc.multi ? '1' : '0'; $('c-pointfee').value = calc.pointFee;
       $('c-freewait').value = calc.freeWait; $('c-actualwait').value = calc.actualWait;
       $('c-waitprice').value = calc.waitPrice; $('c-load').value = calc.load;
@@ -1285,7 +1368,25 @@
         calc.vehicle = vsel.value;
         calc.pointFee = params[calc.vehicle].point;
         calc.waitPrice = params[calc.vehicle].wait;
+        /* 切换车型：装载参数自动带入新车型参数库值，清除上一车型的临时覆盖 */
+        calc.capacity = params[calc.vehicle].capacity;
+        calc.volume = params[calc.vehicle].volume;
         $('c-pointfee').value = calc.pointFee; $('c-waitprice').value = calc.waitPrice;
+        var ce = $('c-capacity'); if(ce) ce.value = calc.capacity;
+        var ve = $('c-volume'); if(ve) ve.value = calc.volume;
+        update();
+      });
+      /* 计算器临时覆盖：只改 calc.capacity/volume，不写回参数库、不存 localStorage */
+      var capIn = $('c-capacity');
+      if(capIn) capIn.addEventListener('input', function(){ calc.capacity = this.value === '' ? NaN : num(this.value, 0); update(); });
+      var volIn = $('c-volume');
+      if(volIn) volIn.addEventListener('input', function(){ calc.volume = this.value === '' ? NaN : num(this.value, 0); update(); });
+      var rstBtn = $('c-restore-cap');
+      if(rstBtn) rstBtn.addEventListener('click', function(){
+        calc.capacity = params[calc.vehicle].capacity;
+        calc.volume = params[calc.vehicle].volume;
+        if(capIn) capIn.value = calc.capacity;
+        if(volIn) volIn.value = calc.volume;
         update();
       });
       var numBind = [['c-km','km'],['c-points','points'],['c-pointfee','pointFee'],['c-freewait','freeWait'],
@@ -1319,7 +1420,36 @@
       $('k-f1').value = coef.loadFee['司机帮卸']; $('k-f2').value = coef.loadFee['自带装卸工'];
       /* 其他模块的全局输入 */
       $('p-days').value = days;
-      $('p-days').addEventListener('input', function(){ days = Math.max(1, num(this.value, 26)); update(); });
+      $('p-days').addEventListener('input', function(){ days = Math.max(1, num(this.value, 26)); saveParamsToLocal(); hasSavedParams = true; update(); });
+      /* 参数库：本机保存状态 + 恢复全部默认（两步确认，不用系统弹窗） */
+      var saveSt = $('p-save-status');
+      if(saveSt && !saveSt.textContent) saveSt.textContent = hasSavedParams ? '当前参数来自本机已保存的设置（已自动保存，下次打开继续生效）' : '当前为内置默认参数；在下方改任意参数即自动保存到本机';
+      var rstAll = $('p-restore-defaults');
+      if(rstAll){
+        var armed = false, armTimer = null;
+        rstAll.addEventListener('click', function(){
+          if(!armed){
+            armed = true;
+            rstAll.textContent = '确认恢复全部默认？再点一次确认恢复';
+            if(saveSt) saveSt.textContent = '将清除本机保存的全部参数并回到内置默认值，计算器临时调整不受影响。';
+            clearTimeout(armTimer);
+            armTimer = setTimeout(function(){ armed = false; rstAll.textContent = '恢复全部默认参数'; }, 5000);
+            return;
+          }
+          clearTimeout(armTimer); armed = false;
+          rstAll.textContent = '恢复全部默认参数';
+          var keepOverride = calcOverrideActive();
+          var keepCap = calc.capacity, keepVol = calc.volume;
+          restoreDefaultParams();
+          if(!keepOverride){ calc.capacity = params[calc.vehicle].capacity; calc.volume = params[calc.vehicle].volume; }
+          else { calc.capacity = keepCap; calc.volume = keepVol; }
+          renderParams();
+          $('p-days').value = days;
+          syncCalcForm();
+          if(saveSt) saveSt.textContent = '✓ 已恢复全部默认参数，本机保存已清除';
+          update();
+        });
+      }
       $('l-ex1').value = lalaExtras.handling; $('l-ex2').value = lalaExtras.toll; $('l-ex3').value = lalaExtras.surge;
       $('l-ex1').addEventListener('input', function(){ lalaExtras.handling = num(this.value,0); update(); });
       $('l-ex2').addEventListener('input', function(){ lalaExtras.toll = num(this.value,0); update(); });
@@ -1535,6 +1665,7 @@
         btn.addEventListener('click', function(){
           var row = importRows[+btn.getAttribute('data-imp-line')]; if(!row || row.error) return;
           calc.vehicle = row.vehicle; calc.km = row.km; calc.points = row.points; calc.multi = true;
+          calc.capacity = params[row.vehicle].capacity; calc.volume = params[row.vehicle].volume;
           calc.pointFee = params[row.vehicle].point; calc.waitPrice = params[row.vehicle].wait;
           calc.freeWait = 30; calc.actualWait = row.wait; calc.load = '司机帮卸';
           calc.period = row.period; calc.region = row.region; calc.coop = row.coop;

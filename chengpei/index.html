@@ -1,0 +1,1822 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>北京门店配送报价计算器</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#edf0f3; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17242f; --muted:#5c6f7f;
+        --line:#d7dfe6; --accent:#0e5d8c; --accent-soft:#e3eef6; --on-accent:#ffffff;
+        --in-bg:#fff8e0; --in-line:#dfc069; --out:#0e5d8c; --out-bg:#e9f2f9;
+        --warn-bg:#fdf1e3; --warn-line:#e5a566; --warn-ink:#7c4410;
+        --danger:#b3352b; --ok:#1d7a4c; --chip:#e6edf3;
+        --shadow:0 1px 3px rgba(20,40,60,.08);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0c1319; --surface:#152029; --surface2:#1a2733; --ink:#e5edf4; --muted:#93a6b6;
+          --line:#2b3c4a; --accent:#4aa3d8; --accent-soft:#17344a; --on-accent:#08131c;
+          --in-bg:#2d2812; --in-line:#8a7433; --out:#8ec7ee; --out-bg:#14293d;
+          --warn-bg:#332416; --warn-line:#8a5a2e; --warn-ink:#eebd8d;
+          --danger:#e07a6e; --ok:#5cc48d; --chip:#21303d;
+          --shadow:0 1px 3px rgba(0,0,0,.4);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{margin:0;background:var(--bg);color:var(--ink);
+        font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+        font-size:15px;line-height:1.55}
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+      .num{font-variant-numeric:tabular-nums}
+
+      /* ---------- top tab nav ---------- */
+      .topbar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:2px solid var(--accent);box-shadow:var(--shadow)}
+      .tabs{display:flex;flex-wrap:wrap;gap:2px;max-width:1180px;margin:0 auto;padding:6px 10px 0}
+      .tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;
+        padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;border-bottom:3px solid transparent}
+      .tabs button:hover{color:var(--ink);background:var(--surface2)}
+      .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700;background:var(--accent-soft)}
+
+      main{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
+      section[hidden]{display:none}
+      h1{font-size:22px;margin:4px 0 6px;line-height:1.3}
+      h2{font-size:17px;margin:22px 0 10px;padding-left:9px;border-left:4px solid var(--accent)}
+      h3{font-size:15px;margin:14px 0 8px}
+      p{margin:6px 0}
+      .lede{color:var(--muted);max-width:70ch}
+      .small{font-size:12.5px;color:var(--muted)}
+      .tiny{font-size:11.5px;color:var(--muted)}
+
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
+      .grid{display:grid;gap:14px}
+      .grid-2{grid-template-columns:1fr 1fr}
+      .grid-3{grid-template-columns:repeat(3,1fr)}
+      @media (max-width:860px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+      .alert{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);
+        border-radius:10px;padding:13px 15px;font-size:13.5px}
+      .alert b{font-weight:700}
+      .note{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px 15px;font-size:13.5px}
+      .tag{display:inline-block;background:var(--chip);border-radius:20px;padding:1px 10px;font-size:12px;color:var(--muted);margin-right:6px}
+
+      /* ---------- forms ---------- */
+      .field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+      .field label{font-size:13px;font-weight:500}
+      .field .hint{font-size:11.5px;color:var(--muted)}
+      input[type="number"],input[type="text"],input[type="datetime-local"],select{
+        font:inherit;font-size:14.5px;color:var(--ink);background:var(--in-bg);
+        border:1px solid var(--in-line);border-radius:7px;padding:6px 9px;width:100%}
+      input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+      input[type="checkbox"]{width:20px;height:20px;accent-color:var(--accent)}
+      .checkline{display:flex;align-items:center;gap:9px;padding:8px 2px;font-size:14px}
+      .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+      @media (max-width:560px){.form-grid{grid-template-columns:1fr}}
+      .btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);
+        font:inherit;font-weight:700;border-radius:8px;padding:8px 18px;cursor:pointer}
+      .btn.ghost{background:transparent;color:var(--accent)}
+      .btn.sm{padding:4px 12px;font-size:13px;min-height:2rem}
+      .btn.danger{border-color:var(--danger);color:var(--danger);background:transparent}
+
+      /* ---------- output tables ---------- */
+      .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+      .tbl th,.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+      .tbl th{font-weight:700;background:var(--surface2)}
+      .tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .tbl tr.total td{font-weight:700;background:var(--out-bg);color:var(--out)}
+      .tbl tr.subtotal td{font-weight:700}
+      .outval{color:var(--out);font-weight:700}
+      .kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}
+      .kv:last-child{border-bottom:0}
+      .kv b{font-variant-numeric:tabular-nums;text-align:right}
+
+      /* ---------- price cards ---------- */
+      .price-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+      @media (max-width:760px){.price-cards{grid-template-columns:1fr}}
+      .pcard{border-radius:10px;padding:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+      .pcard .k{font-size:13px;font-weight:700;letter-spacing:.02em}
+      .pcard .v{font-size:32px;font-weight:900;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+      .pcard .d{font-size:12px;color:var(--muted)}
+      .pcard.floor{border-top:5px solid var(--danger)}
+      .pcard.market{border-top:5px solid #7d97ab}
+      .pcard.suggest{border-top:5px solid var(--accent);background:var(--out-bg)}
+      .pcard.suggest .v{color:var(--out)}
+
+      /* ---------- formula diagram ---------- */
+      .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:12px 0}
+      .fbox{background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;min-width:120px;flex:1}
+      .fbox b{display:block;font-size:13.5px;margin-bottom:2px}
+      .fop{align-self:center;font-size:19px;font-weight:900;color:var(--accent);padding:0 1px}
+
+      .diag{font-weight:700;font-size:13.5px}
+      .diag.high{color:var(--danger)} .diag.ok{color:var(--ok)} .diag.low{color:var(--warn-ink)}
+      .rank-badge{display:inline-block;min-width:26px;text-align:center;border-radius:13px;background:var(--accent);color:var(--on-accent);font-weight:900;padding:1px 7px}
+      .conclusion{background:var(--out-bg);border:1px solid var(--line);border-radius:10px;padding:12px 15px;font-size:14px;margin-top:10px}
+      .sample-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface2);margin-bottom:10px}
+      .sample-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px}
+      @media (max-width:700px){.sample-grid{grid-template-columns:1fr 1fr}}
+      .veh-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+      .param-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+      .param-grid .field{margin-bottom:9px}
+      .sticky-side{position:sticky;top:64px}
+      @media (max-width:860px){.sticky-side{position:static}}
+      .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:8px 0 0}
+      .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+      /* ---------- import module ---------- */
+      .imp-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+      .imp-drop{border:1.5px dashed var(--line);border-radius:10px;padding:16px;background:var(--surface2);text-align:center}
+      .imp-drop.drag{border-color:var(--accent);background:var(--accent-soft)}
+      textarea.imp-paste{width:100%;min-height:110px;font:inherit;font-size:13px;line-height:1.5;color:var(--ink);background:var(--in-bg);border:1px solid var(--in-line);border-radius:8px;padding:9px;resize:vertical}
+      .imp-err{background:#fdf0ef;border:1px solid #e5a09a;color:#7c231c;border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+      @media (prefers-color-scheme: dark){.imp-err{background:#3a1e1b;border-color:#7a3a34;color:#f0b3ab}}
+      .imp-ok{background:var(--out-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+      .tbl tr.row-err td{background:#fdf0ef;color:#7c231c}
+      @media (prefers-color-scheme: dark){.tbl tr.row-err td{background:#3a1e1b;color:#f0b3ab}}
+      .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+      .tbl-wrap .tbl{min-width:1080px}
+      .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+      @media (max-width:760px){.stat-grid{grid-template-columns:1fr 1fr}}
+      .stat{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface2)}
+      .stat .k{font-size:12px;color:var(--muted)} .stat .v{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+      .diag-chip{display:inline-block;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+      .diag-chip.loss{background:#fde8e6;color:#8b1e14}.diag-chip.low{background:var(--warn-bg);color:var(--warn-ink)}
+      .diag-chip.ok{background:#e2f2e8;color:#14532d}.diag-chip.high{background:#fdeeda;color:#7c4410}.diag-chip.vhigh{background:#fde8e6;color:#8b1e14}
+      @media (prefers-color-scheme: dark){.diag-chip.ok{background:#173a26;color:#8fe0b0}.diag-chip.loss,.diag-chip.vhigh{background:#4a2320;color:#f0b3ab}.diag-chip.high{background:#3a2a16;color:#eebd8d}}
+      /* ---------- 半自动询价 ---------- */
+      .semi-steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+      .semi-step{flex:1;min-width:150px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface2);font-size:13px}
+      .semi-step b{display:block;font-size:13.5px}
+      .semi-step .n-badge{display:inline-block;background:var(--accent);color:var(--on-accent);border-radius:11px;min-width:22px;text-align:center;font-weight:900;padding:0 6px;margin-right:6px}
+      textarea.lala-paste{width:100%;min-height:120px;font:inherit;font-size:13.5px;line-height:1.55;color:var(--ink);background:var(--in-bg);border:1px solid var(--in-line);border-radius:8px;padding:9px;resize:vertical}
+      textarea.sa-preview{width:100%;min-height:118px;font:inherit;font-size:13px;line-height:1.6;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:9px;resize:vertical}
+      .src-tag{display:inline-block;border-radius:11px;padding:0 8px;font-size:11.5px;font-weight:700;white-space:nowrap;margin-left:6px;vertical-align:1px}
+      .src-auto{background:#e2f2e8;color:#14532d}.src-miss{background:var(--warn-bg);color:var(--warn-ink)}.src-guess{background:#fde8e6;color:#8b1e14}
+      @media (prefers-color-scheme: dark){.src-auto{background:#173a26;color:#8fe0b0}.src-guess{background:#4a2320;color:#f0b3ab}}
+      .sa-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+      a.btn{text-decoration:none;display:inline-block;text-align:center;line-height:1.4}
+      .sa-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);border-radius:9px;padding:10px 16px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;max-width:92vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+      .sa-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+      .sa-sub{border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
+      .sa-sub:first-child{border-top:0;margin-top:0;padding-top:0}
+      /* ---------- 扫码区（货拉拉无网页版询价） ---------- */
+      .sa-qr-wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+      .sa-qr-box{background:#ffffff;padding:10px;border-radius:10px;width:168px;height:168px;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+      .sa-qr-box img,.sa-qr-box canvas{display:block}
+      .sa-qr-side{flex:1;min-width:220px}
+      .sa-qr-side .cap{font-weight:700;font-size:14.5px;margin:2px 0 4px}
+      .sa-links{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px;font-size:13.5px}
+      .sa-links a{color:var(--accent);font-weight:700}
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <nav class="tabs" role="tablist" aria-label="模块导航">
+        <button role="tab" data-tab="model" aria-selected="true">价格模型</button>
+        <button role="tab" data-tab="import" aria-selected="false">导入数据 · 生成推荐价格</button>
+        <button role="tab" data-tab="calc" aria-selected="false">报价计算器</button>
+        <button role="tab" data-tab="params" aria-selected="false">成本参数库</button>
+        <button role="tab" data-tab="lala" aria-selected="false">货拉拉比价</button>
+        <button role="tab" data-tab="compare" aria-selected="false">承运商比价</button>
+        <button role="tab" data-tab="market" aria-selected="false">行情区间</button>
+        <button role="tab" data-tab="lines" aria-selected="false">典型线路</button>
+      </nav>
+    </div>
+
+    <main>
+      <!-- ================= 模块1 价格模型 ================= -->
+      <section id="tab-model" role="tabpanel">
+        <h1>北京门店配送 · 价格模型</h1>
+        <p class="lede">切口只做北京 + 餐饮/零售门店配送（仓到店），整车包趟计价。一个模型，两个用法：</p>
+        <div class="grid grid-2" style="margin-top:12px">
+          <div class="card">
+            <h3 style="margin-top:0">物流公司：对外报价参考</h3>
+            <p>在报价计算器里选车型、填线路与作业条件，先算出成本底线，再看三档价对外报价：低于底线价不接；对外先报建议对外价，谈判底牌是市场参考价；包月客户直接看包月估算。</p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">货主：比价参考</h3>
+            <p>把 3 家承运商的原始报价填进承运商比价，页面自动把多点费、等待费、装卸费、税补齐成同口径可比总价，再结合准时、破损、稳定性打综合分——不要只看单趟报价那一格。</p>
+          </div>
+        </div>
+
+        <h2>计价口径：整车包趟</h2>
+        <div class="card">
+          <p>趟价含首点，首点之外按单点作业费计多点费；免费等待内不收费，超出部分按小时计等待超时费；装卸、时段、区域/限行、空驶、装载率全部单列，不藏在趟价里。所有输出可切换含税 / 不含税口径。</p>
+          <p class="small">红线：不公布、不交换任何单家公司的原始报价与底价；对外只用区间（P25 / P50 / P75）和指数。中立性是这个工具能长期拿到真实数据的前提。</p>
+        </div>
+
+        <h2>成本拆解公式</h2>
+        <div class="flow" aria-label="成本拆解公式图示">
+          <div class="fbox"><b>车辆固定成本/趟</b>(月租金+保险年检) ÷ 26天 ÷ 每日趟次</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>司机成本/趟</b>(月薪+社保) ÷ 26天 ÷ 每日趟次</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>能耗成本</b>总里程 × 百公里能耗 ÷ 100 × 能源单价（往返系数：空驶 2.0 / 共配 1.5）</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>维保轮胎</b>总里程 × (维保+轮胎 元/km)</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>路桥停车 + 装卸费</b>按线路实估 / 按装卸方式取标准</div>
+        </div>
+        <div class="flow">
+          <div class="fbox"><b>＝ 单趟直接成本</b>以上六项合计</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>多点费</b>(点位数 − 1) × 单点作业费</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>等待超时费</b>超出免费等待的分钟 ÷ 60 × 等待单价</div>
+          <div class="fop">×</div>
+          <div class="fbox"><b>系数连乘</b>时段 × 区域/限行 × 空驶 × 装载率</div>
+          <div class="fop">+</div>
+          <div class="fbox"><b>管理分摊</b>调度 / 客服 / 系统 / 办公，默认 10%</div>
+          <div class="fop">＝</div>
+          <div class="fbox"><b>完全成本</b>即成本底线价</div>
+        </div>
+
+        <h2>三档价定义</h2>
+        <div class="price-cards">
+          <div class="pcard floor"><div class="k">成本底线价</div><div class="d" style="margin-top:6px">＝ 完全成本（直接成本 + 多点/等待附加，经时段 × 区域 × 空驶 × 装载率系数调整，再加管理分摊）。低于此价接单即亏。</div></div>
+          <div class="pcard market"><div class="k">市场参考价</div><div class="d" style="margin-top:6px">＝ 完全成本 × 合作类型系数（临时单 1.20 / 月度框架 1.05 / 年度合同 0.95）。合作系数只抬参考价，不抬底线。</div></div>
+          <div class="pcard suggest"><div class="k">建议对外价</div><div class="d" style="margin-top:6px">＝ 完全成本 ÷ (1 − 目标毛利率)。对外先报这一档，谈判空间自己掌握。</div></div>
+        </div>
+
+        <div class="alert"><b>参数说明：</b>本页及全站预填的均为<b>示例参数</b>，待用真实招采数据校准——用真实中标价、合同价、近 3 个月订单台账逐项替换成本参数库；油价/电价月度更新，司机与租金季度更新；行情区间攒够样本后用真实分位数替换推导值。</div>
+        <p style="margin-top:16px"><button class="btn" data-goto="calc">进入报价计算器 →</button> <button class="btn ghost" data-goto="import">批量导入 · 生成推荐价格 →</button></p>
+      </section>
+
+      <!-- ================= 模块：导入数据 · 生成推荐价格 ================= -->
+      <section id="tab-import" role="tabpanel" hidden>
+        <h1>导入数据 · 生成推荐价格</h1>
+        <p class="lede">把多条线路一次性导入，逐行套用与「报价计算器」完全相同的价格模型和当前「成本参数库」参数，批量生成三档推荐价。改了参数库后点「按当前参数重新测算」即可按新参数重算全表。</p>
+        <div class="alert" style="margin-top:10px"><b>口径与隐私：</b>推荐价基于当前参数库与系数表计算；<b>参数为示例值、未用真实招采数据校准时，推荐价仅供参考</b>，不能直接当对外定价。导入数据<b>只在浏览器本地处理、不上传任何服务器，刷新页面不保存</b>，请及时导出 CSV 留存。</div>
+
+        <h2>一、导入方式（三选一）</h2>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 style="margin-top:0">方式 A · 上传文件（.csv / .xlsx / .xls）</h3>
+            <div class="imp-drop" id="imp-drop">
+              <p style="margin:0 0 8px">把文件拖到这里，或</p>
+              <label class="btn sm" for="imp-file" style="display:inline-block;cursor:pointer">选择文件</label>
+              <input type="file" id="imp-file" accept=".csv,.xlsx,.xls" style="display:none" />
+              <p class="tiny" style="margin:8px 0 0" id="imp-file-name">未选择文件。Excel 文件在浏览器端用 SheetJS 解析；若解析库加载失败会明确报错，请改用 CSV 或粘贴导入。</p>
+            </div>
+            <div class="imp-actions">
+              <button class="btn ghost sm" id="imp-template">⬇ 下载 CSV 模板</button>
+              <button class="btn ghost sm" id="imp-demo">载入示例数据（5 行）</button>
+            </div>
+            <p class="small" style="margin-bottom:0">模板含标准表头 + 3 行示例（与「典型线路」一致）。表头中英文别名都能识别，如 车型/vehicle、单程里程km/km、配送点位数/points、现有报价/existing 等。</p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">方式 B · 粘贴导入（从 Excel 直接复制）</h3>
+            <p class="small" style="margin-top:0">在 Excel 里选中含表头的数据区域复制，粘贴到下面（制表符或逗号分隔均可），点「解析粘贴数据」。</p>
+            <textarea class="imp-paste" id="imp-paste" placeholder="线路名称&#9;车型&#9;单程里程km&#9;配送点位数&#9;现有报价&#10;大兴仓→五环内商圈&#9;新能源4.2厢式&#9;25&#9;8&#9;1250"></textarea>
+            <div class="imp-actions"><button class="btn sm" id="imp-parse-paste">解析粘贴数据</button><button class="btn ghost sm" id="imp-clear-paste">清空文本框</button></div>
+          </div>
+        </div>
+        <div id="imp-msg"></div>
+
+        <h2>二、字段说明</h2>
+        <div class="card" style="padding:6px 16px">
+          <table class="tbl">
+            <tr><th>必填</th><td>线路名称 / 起点 / 终点（任一名称列即可）、车型（须在 5 车型清单内：新能源微面、新能源4.2厢式、燃油4.2厢式、6.8厢式、4.2冷藏）、单程里程 km、配送点位数。里程/点位非数字或车型不在清单内的行会<b>标红报错、跳过计价并计入失败数</b>，不影响其他行。</td></tr>
+            <tr><th>可选（缺省自动补）</th><td>时段默认平峰；区域默认五环-六环；合作类型默认月度框架；装载率默认 80%；返程空驶默认「是」；实际等待缺省按 <b>点位数 × 10 分钟</b>估算（结果备注里注明）；路桥停车默认 0；月趟次默认 22；现有报价/实际成交价可空（填了才算偏差与诊断）。其余口径与计算器一致：免费等待 30 分钟、装卸按司机帮卸、目标毛利率 15%、管理分摊 10%、每日 1 趟、含税输出。</td></tr>
+          </table>
+        </div>
+
+        <h2>三、批量推荐价格</h2>
+        <div class="card">
+          <div class="imp-actions" style="margin-top:0">
+            <button class="btn sm" id="imp-recalc">按当前参数重新测算</button>
+            <button class="btn ghost sm" id="imp-export">⬇ 导出结果 CSV</button>
+            <button class="btn danger sm" id="imp-clear">清空导入结果</button>
+          </div>
+          <div id="imp-summary"><p class="small" style="margin:0">暂无导入数据。先上传文件、粘贴数据，或点上方「载入示例数据」立刻看效果。</p></div>
+          <div class="tbl-wrap" style="margin-top:10px">
+            <table class="tbl" id="imp-table">
+              <thead><tr><th>#</th><th>线路</th><th>车型</th><th class="n">里程/点位</th><th>时段·区域·合作</th><th class="n">现有报价</th><th class="n">成本底线价</th><th class="n">市场参考价</th><th class="n">建议推荐价</th><th class="n">每点/每公里</th><th class="n">包月推荐价</th><th class="n">偏差</th><th>诊断</th><th>备注</th><th>操作</th></tr></thead>
+              <tbody id="imp-body"><tr><td colspan="15" class="small">暂无数据</td></tr></tbody>
+            </table>
+          </div>
+          <p class="small" style="margin-bottom:0">诊断口径（现有报价 vs 建议推荐价）：低于成本底线价＝<b>亏损风险</b>；低于建议价 10% 以上（未破底线）＝偏低；±10% 内＝合理区间；高 10%–25%＝偏高；高 25% 以上＝明显偏高。点任一行「带入计算器」可把该行参数带入报价计算器细调。</p>
+        </div>
+      </section>
+
+      <!-- ================= 模块2 报价计算器 ================= -->
+      <section id="tab-calc" role="tabpanel" hidden>
+        <h1>报价计算器 · 整车包趟</h1>
+        <p class="lede">改任意输入，右侧结果实时重算。成本参数取自「成本参数库」，在那里改参数这里同步。</p>
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--in-bg)"></span>黄色 = 可输入 / 可修改</span>
+          <span><span class="swatch" style="background:var(--out-bg)"></span>蓝色 = 计算输出</span>
+        </div>
+        <div class="grid" style="grid-template-columns:5fr 6fr;align-items:start;margin-top:12px" id="calc-layout">
+          <div>
+            <div class="card">
+              <h3 style="margin-top:0">一、线路与作业条件</h3>
+              <div class="form-grid">
+                <div class="field"><label for="c-vehicle">车型</label>
+                  <select id="c-vehicle"></select><span class="hint">参数自动取自成本参数库</span></div>
+                <div class="field"><label for="c-km">单程里程（km）</label>
+                  <input type="number" id="c-km" min="0" step="0.5" /><span class="hint">仓库到最后一站的单程里程</span></div>
+                <div class="field"><label for="c-points">配送点位数（个）</label>
+                  <input type="number" id="c-points" min="1" step="1" /></div>
+                <div class="field"><label for="c-multi">是否多点配送</label>
+                  <select id="c-multi"><option value="1">是</option><option value="0">否（多点费按 0 计）</option></select></div>
+                <div class="field"><label for="c-pointfee">每增加点作业费（元/点）</label>
+                  <input type="number" id="c-pointfee" min="0" step="1" /><span class="hint">默认取参数库，可改</span></div>
+                <div class="field"><label for="c-load">装卸方式</label>
+                  <select id="c-load"><option>无</option><option>司机帮卸</option><option>自带装卸工</option></select></div>
+                <div class="field"><label for="c-freewait">免费等待（分钟）</label>
+                  <input type="number" id="c-freewait" min="0" step="5" /></div>
+                <div class="field"><label for="c-actualwait">实际等待（分钟）</label>
+                  <input type="number" id="c-actualwait" min="0" step="5" /><span class="hint">超出免费部分计超时费</span></div>
+                <div class="field"><label for="c-waitprice">等待单价（元/小时）</label>
+                  <input type="number" id="c-waitprice" min="0" step="1" /><span class="hint">默认取参数库，可改</span></div>
+                <div class="field"><label for="c-period">时段</label>
+                  <select id="c-period"><option>平峰</option><option>早高峰</option><option>夜间</option></select></div>
+                <div class="field"><label for="c-region">区域</label>
+                  <select id="c-region"><option>五环内</option><option>五环-六环</option><option>六环外</option></select><span class="hint">含限行 / 拥堵影响系数</span></div>
+                <div class="field"><label for="c-coop">合作类型</label>
+                  <select id="c-coop"><option>临时单</option><option>月度框架</option><option>年度合同</option></select><span class="hint">只影响市场参考价</span></div>
+                <div class="field"><label for="c-loadrate">装载率（%）</label>
+                  <input type="number" id="c-loadrate" min="0" max="100" step="1" /><span class="hint">装载越低，低效系数越高</span></div>
+                <div class="field"><label for="c-toll">路桥停车预估（元/趟）</label>
+                  <input type="number" id="c-toll" min="0" step="1" /></div>
+                <div class="field"><label for="c-margin">目标毛利率（%）</label>
+                  <input type="number" id="c-margin" min="0" max="90" step="1" /></div>
+                <div class="field"><label for="c-vat">增值税率（%）</label>
+                  <input type="number" id="c-vat" min="0" step="0.5" /><span class="hint">运输服务一般计税 9%</span></div>
+                <div class="field"><label for="c-taxmode">金额口径</label>
+                  <select id="c-taxmode"><option value="1">含税</option><option value="0">不含税</option></select><span class="hint">选不含税时输出价自动除以 (1+税率)</span></div>
+                <div class="field"><label for="c-monthtrips">月趟次（趟/月）</label>
+                  <input type="number" id="c-monthtrips" min="0" step="1" /><span class="hint">用于包月估算</span></div>
+                <div class="field"><label for="c-tripsday">每日趟次（趟/天）</label>
+                  <input type="number" id="c-tripsday" min="1" step="1" /><span class="hint">固定成本按此分摊到单趟</span></div>
+                <div class="field"><label for="c-mgmt">管理分摊率（%）</label>
+                  <input type="number" id="c-mgmt" min="0" step="1" /><span class="hint">调度/客服/系统/办公等分摊</span></div>
+              </div>
+              <label class="checkline"><input type="checkbox" id="c-empty" /> 返程空驶（是：往返系数 2.0 且计空驶系数；否：返程共配分摊，往返系数 1.5）</label>
+            </div>
+
+            <div class="card" style="margin-top:14px">
+              <h3 style="margin-top:0">二、系数与标准表（可改）</h3>
+              <div class="form-grid">
+                <div class="field"><label>时段系数 · 平峰</label><input type="number" id="k-p0" step="0.01" /></div>
+                <div class="field"><label>时段系数 · 早高峰</label><input type="number" id="k-p1" step="0.01" /></div>
+                <div class="field"><label>时段系数 · 夜间配送</label><input type="number" id="k-p2" step="0.01" /></div>
+                <div class="field"><label>区域系数 · 五环内</label><input type="number" id="k-r0" step="0.01" /></div>
+                <div class="field"><label>区域系数 · 五环至六环</label><input type="number" id="k-r1" step="0.01" /></div>
+                <div class="field"><label>区域系数 · 六环外</label><input type="number" id="k-r2" step="0.01" /></div>
+                <div class="field"><label>合作系数 · 临时单</label><input type="number" id="k-c0" step="0.01" /></div>
+                <div class="field"><label>合作系数 · 月度框架</label><input type="number" id="k-c1" step="0.01" /></div>
+                <div class="field"><label>合作系数 · 年度合同</label><input type="number" id="k-c2" step="0.01" /></div>
+                <div class="field"><label>空驶系数（返程空驶时）</label><input type="number" id="k-empty" step="0.01" /></div>
+                <div class="field"><label>装载率系数 · 70% 以下</label><input type="number" id="k-l0" step="0.01" /></div>
+                <div class="field"><label>装载率系数 · 70%–90%</label><input type="number" id="k-l1" step="0.01" /></div>
+                <div class="field"><label>装载率系数 · 90% 以上</label><input type="number" id="k-l2" step="0.01" /></div>
+                <div class="field"><label>装卸费 · 司机帮卸（元/趟）</label><input type="number" id="k-f1" step="1" /></div>
+                <div class="field"><label>装卸费 · 自带装卸工（元/趟）</label><input type="number" id="k-f2" step="1" /></div>
+              </div>
+              <p class="small">系数连乘作用于（直接成本 + 多点费 + 等待费）：时段 × 区域 × 空驶 × 装载率。合作系数只抬市场参考价，不抬底线。</p>
+            </div>
+          </div>
+
+          <div class="sticky-side">
+            <div class="price-cards" style="margin-top:0">
+              <div class="pcard floor"><div class="k">成本底线价（<span class="taxlabel">含税</span>）</div><div class="v num" id="p-floor">—</div><div class="d">完全成本，低于此价接单即亏</div></div>
+              <div class="pcard market"><div class="k">市场参考价</div><div class="v num" id="p-market">—</div><div class="d">完全成本 × 合作类型系数</div></div>
+              <div class="pcard suggest"><div class="k">建议对外价</div><div class="v num" id="p-suggest">—</div><div class="d">完全成本 ÷ (1 − 目标毛利率)</div></div>
+            </div>
+            <div class="card">
+              <div class="kv"><span>每点均价（建议价 ÷ 点位）</span><b class="num" id="p-perpoint">—</b></div>
+              <div class="kv"><span>每公里单价（建议价 ÷ 单程 km）</span><b class="num" id="p-perkm">—</b></div>
+              <div class="kv"><span>包月估算 · 建议价（× 月趟次）</span><b class="num outval" id="p-monthsuggest">—</b></div>
+              <div class="kv"><span>包月估算 · 底线价（× 月趟次）</span><b class="num" id="p-monthfloor">—</b></div>
+              <div class="kv"><span>建议对外价（含税口径参考）</span><b class="num" id="p-suggesttax">—</b></div>
+            </div>
+            <div class="card" style="margin-top:14px">
+              <h3 style="margin-top:0">三、成本拆解明细</h3>
+              <table class="tbl">
+                <tr><td>车辆日固定成本（元/天）</td><td class="n outval" id="d-vehday">—</td></tr>
+                <tr><td>司机日成本（元/天）</td><td class="n outval" id="d-drvday">—</td></tr>
+                <tr><td>往返系数 / 总行驶里程</td><td class="n outval"><span id="d-rt">—</span> / <span id="d-totalkm">—</span> km</td></tr>
+                <tr><td>百公里能耗 × 能源单价</td><td class="n outval"><span id="d-cons">—</span> × <span id="d-eprice">—</span></td></tr>
+                <tr><td>维保 + 轮胎（元/km）</td><td class="n outval" id="d-maintkm">—</td></tr>
+                <tr class="subtotal"><td>车辆固定成本 / 趟</td><td class="n" id="d-veh">—</td></tr>
+                <tr class="subtotal"><td>司机成本 / 趟</td><td class="n" id="d-drv">—</td></tr>
+                <tr class="subtotal"><td>能耗成本</td><td class="n" id="d-energy">—</td></tr>
+                <tr class="subtotal"><td>维保轮胎成本</td><td class="n" id="d-maint">—</td></tr>
+                <tr class="subtotal"><td>路桥停车</td><td class="n" id="d-toll">—</td></tr>
+                <tr class="subtotal"><td>装卸费</td><td class="n" id="d-load">—</td></tr>
+                <tr class="total"><td>单趟直接成本小计</td><td class="n" id="d-direct">—</td></tr>
+                <tr><td>多点费（点位−1）× 单点费</td><td class="n" id="d-multi">—</td></tr>
+                <tr><td>等待超时费</td><td class="n" id="d-wait">—</td></tr>
+                <tr><td>系数连乘（时段 × 区域 × 空驶 × 装载率）</td><td class="n outval" id="d-prod">—</td></tr>
+                <tr><td>系数调整额</td><td class="n" id="d-adj">—</td></tr>
+                <tr><td>管理分摊额</td><td class="n" id="d-mgmt">—</td></tr>
+                <tr class="total"><td>完全成本 = 成本底线价</td><td class="n" id="d-full">—</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 模块3 成本参数库 ================= -->
+      <section id="tab-params" role="tabpanel" hidden>
+        <h1>成本参数库 · 价格模型参数</h1>
+        <p class="lede">以下均为北京门店配送的合理示例值，不是真实市场成交价，也不是任何一家公司的底价。改任意参数，报价计算器、行情区间、典型线路同步重算。</p>
+        <div class="card" style="margin:12px 0">
+          <div class="form-grid" style="max-width:520px">
+            <div class="field" style="margin-bottom:0"><label for="p-days">每月摊销 / 计薪天数（天）</label>
+              <input type="number" id="p-days" min="1" step="1" /><span class="hint">车辆日固定 = (租金+保险) ÷ 天数；司机日成本 = (月薪+社保) ÷ 天数</span></div>
+          </div>
+        </div>
+        <div class="grid grid-2" id="param-cards"></div>
+        <div class="note" style="margin-top:14px"><b>校准提示：</b>租金/折旧向 2–3 家租赁或承运商询价取中位；司机成本按北京实际招聘价 + 社保全额；能源单价按月均价更新（电价含服务费、油价按北京当月均价）；维保轮胎按近 6 个月台账折算元/km。每次校准后在「行情区间」登记日期。</div>
+      </section>
+
+      <!-- ================= 模块4 货拉拉比价 ================= -->
+      <section id="tab-lala" role="tabpanel" hidden>
+        <h1>货拉拉比价 · 平台零售价 vs 合同整车包趟价</h1>
+        <div class="alert" style="margin-top:10px"><b>核查结论（先读）：</b>货拉拉官网<b>不公开发布北京固定价目表</b>，价格在 App 内按城市 / 车型 / 时段 / 供需<b>动态计价</b>；网上第三方文章多为搬家口径、数字互相矛盾，只能作量级参考。因此本模块两条腿：① <b>公式估算</b>——参数取第三方公开报道区间（可改，明确标注非官方定价）；② <b>App 实测录入</b>——在货拉拉 App 输入相同起终点得到的真实报价，<b>结论优先以实测为准</b>。冷藏车型在货拉拉无标准对应，不做公式估算。</div>
+
+        <h2>半自动询价 · 手机 App 询价 + 粘贴报价自动解析入库</h2>
+        <div class="card" id="semi-auto">
+          <div class="semi-steps" aria-label="半自动询价三步流程">
+            <div class="semi-step"><b><span class="n-badge">1</span>用手机 App 询价</b>货拉拉无网页版询价：电脑上拼好询价单 → 手机扫码开 App 照着填</div>
+            <div class="semi-step"><b><span class="n-badge">2</span>粘贴报价解析</b>把报价页文字粘回来，自动提取总价 / 车型 / 里程 / 附加费</div>
+            <div class="semi-step"><b><span class="n-badge">3</span>确认入库</b>核对预览后入「App 实测录入」样本库，均价与结论自动刷新</div>
+          </div>
+
+          <div class="sa-sub">
+            <h3 style="margin-top:0">第 1 步 · 用手机 App 询价（货拉拉无网页版询价）</h3>
+            <div class="alert"><b>先说清：货拉拉没有网页版询价。</b>电脑上打开货拉拉官网，只有「下载 App」和「微信扫码下单」两个入口，点任何地方都会被导向手机端；企业版官网也只是介绍页。所以询价只能在<b>手机 App 或微信</b>里完成——流程是：先在电脑这边拼好询价单，再拿起手机扫码打开 App 照着填。</div>
+
+            <div class="sa-qr-wrap">
+              <div class="sa-qr-box" id="sa-qr" role="img" aria-label="货拉拉官网二维码，指向 www.huolala.cn"></div>
+              <div class="sa-qr-side">
+                <p class="cap">📱 手机扫码，下载 / 打开货拉拉 App</p>
+                <p class="small" style="margin:0 0 8px">二维码指向货拉拉官网（www.huolala.cn）。用手机扫码后按官网提示下载 App，或已装 App 的直接打开询价。</p>
+                <p class="small" style="margin:0 0 8px"><b>微信路径也可以：</b>用微信扫官网的二维码下单，或在微信里搜「货拉拉」小程序，同样能选车型、填起终点看预估价。</p>
+                <div id="sa-qr-fallback" hidden>
+                  <p class="small" style="margin:0 0 8px">二维码组件没能加载（网络问题），改用下面这个入口，用手机打开同样到达货拉拉官网下载页：</p>
+                  <a class="btn sm" href="https://www.huolala.cn/" target="_blank" rel="noopener noreferrer">打开货拉拉官网（手机上打开） ↗</a>
+                </div>
+              </div>
+            </div>
+
+            <h3>在 App 里怎么询价（3 步）</h3>
+            <div class="semi-steps" aria-label="货拉拉 App 内操作指引">
+              <div class="semi-step"><b><span class="n-badge">1</span>选车型</b>打开货拉拉 App，按下方询价单里写的对应车型选（如新能源 4.2 厢式 → 中货车）</div>
+              <div class="semi-step"><b><span class="n-badge">2</span>填起终点看价</b>输入起点仓、终点门店，查看预估价（多点门店逐单查，或先查整段总里程一单）</div>
+              <div class="semi-step"><b><span class="n-badge">3</span>复制报价回来</b>把报价页文字复制回来（或照着把关键数字手打成一行），粘到第 2 步解析入库</div>
+            </div>
+
+            <h3>在电脑上先拼好询价单</h3>
+            <p class="small" style="margin-top:0">询价单按当前「报价计算器」场景自动生成（改计算器参数这里同步）。先填仓名和门店名，点「复制询价单」，到手机上照着这段选车型、填起终点，就不用记参数。</p>
+            <div class="kv"><span>当前计算器场景</span><b id="sa-scene">—</b></div>
+            <div class="form-grid" style="margin-top:10px">
+              <div class="field"><label for="sa-from">起点（仓库名）</label><input type="text" id="sa-from" placeholder="如：通州仓" /></div>
+              <div class="field"><label for="sa-to">终点（门店 / 门店群名）</label><input type="text" id="sa-to" placeholder="如：朝阳门店群" /></div>
+            </div>
+            <label class="small" for="sa-inquiry-preview" style="display:block;margin-bottom:4px">询价单预览（「复制询价单」复制的就是这段）</label>
+            <textarea class="sa-preview" id="sa-inquiry-preview" readonly></textarea>
+            <div class="sa-actions">
+              <button class="btn" id="sa-copy" type="button">📋 复制询价单（主操作）</button>
+              <span class="small" id="sa-copy-msg" role="status"></span>
+            </div>
+
+            <div class="sa-links">
+              <p style="margin:0 0 6px"><b>其他官方入口（都不能在线询价，仅作了解）：</b></p>
+              <p style="margin:0 0 6px">· <a href="https://e.huolala.cn/" target="_blank" rel="noopener noreferrer">企业版官网（介绍页，需签约开通，无在线询价）↗</a>——实际用车在企业版 App / 签约后台里。</p>
+              <p style="margin:0">· <a href="https://open.huolala.cn/" target="_blank" rel="noopener noreferrer">开放平台 · API 接入（需先联系商务）↗</a>——这是给系统对接用的接口，不是询价页。接入流程 6 步：①联系商务 → ②注册开发者账号 → ③创建应用 → ④申请 Key → ⑤用户授权 → ⑥发起调用。</p>
+            </div>
+          </div>
+
+          <div class="sa-sub">
+            <h3 style="margin-top:0">第 2 步 · 粘贴报价自动解析</h3>
+            <p class="small" style="margin-top:0">粘贴货拉拉报价页 / 订单分享的整段文字，也兼容手打一行，如「中货车 通州到朝阳 35公里 预估价285元 高速费20 搬运费0」。解析只在本地进行，粘贴内容不会上传。</p>
+            <textarea class="lala-paste" id="sa-paste" placeholder="把货拉拉报价文字粘贴到这里，例如：货拉拉 中货车 通州仓→朝阳门店群 全程35公里 预估费用285元 其中高速费20元 搬运费0元"></textarea>
+            <div class="sa-actions">
+              <button class="btn sm" id="sa-parse" type="button">自动解析</button>
+              <button class="btn ghost sm" id="sa-demo" type="button">粘贴示例报价</button>
+              <button class="btn ghost sm" id="sa-clear-paste" type="button">清空</button>
+            </div>
+            <div id="sa-parse-msg"></div>
+            <div id="sa-preview-wrap" hidden>
+              <h3>解析预览（可编辑，确认无误后到第 3 步入库）</h3>
+              <div class="form-grid">
+                <div class="field"><label>下单 / 询价时间<span class="src-tag src-miss" data-src="dt">未识别 · 默认当前时间</span></label><input type="datetime-local" id="sa-f-dt" /></div>
+                <div class="field"><label>货拉拉车型<span class="src-tag src-miss" data-src="veh">未识别待填</span></label>
+                  <select id="sa-f-veh"><option>小面包车</option><option>中面包车</option><option>小货车</option><option>中货车</option><option>6.8米大货车</option></select></div>
+                <div class="field"><label>起点<span class="src-tag src-miss" data-src="from">未识别待填</span></label><input type="text" id="sa-f-from" placeholder="如：通州仓" /></div>
+                <div class="field"><label>终点<span class="src-tag src-miss" data-src="to">未识别待填</span></label><input type="text" id="sa-f-to" placeholder="如：朝阳门店群" /></div>
+                <div class="field"><label>里程（km，仅备注，不影响计价）<span class="src-tag src-miss" data-src="km">未识别待填</span></label><input type="number" id="sa-f-km" step="0.5" min="0" placeholder="如：35" /></div>
+                <div class="field"><label>报价总价 / 预估价（元）★ 必填<span class="src-tag src-miss" data-src="price">未识别待填</span></label><input type="number" id="sa-f-price" step="0.5" min="0" placeholder="识别不到总价时请手填" /></div>
+                <div class="field"><label>高速费 / 路桥费（元）<span class="src-tag src-miss" data-src="toll">未识别待填</span></label><input type="number" id="sa-f-toll" step="0.5" min="0" /></div>
+                <div class="field"><label>搬运费 / 装卸费（元）<span class="src-tag src-miss" data-src="handling">未识别待填</span></label><input type="number" id="sa-f-handling" step="0.5" min="0" /></div>
+                <div class="field"><label>等候费（元）<span class="src-tag src-miss" data-src="waitfee">未识别待填</span></label><input type="number" id="sa-f-waitfee" step="0.5" min="0" /></div>
+                <div class="field"><label>附加费口径</label>
+                  <select id="sa-f-extramode"><option value="incl">附加费已包含在总价内（不重复相加）</option><option value="add">附加费需另加到总价上</option></select>
+                  <span class="hint">原文出现「其中 / 包含」时自动选「已包含」；入库总价 = 总价（已包含）或 总价 + 附加费合计（需另加）</span></div>
+              </div>
+              <div class="kv"><span>附加费合计（高速 + 搬运 + 等候）</span><b class="num" id="sa-f-extrasum">¥0.00</b></div>
+              <div class="kv"><span><b>入库总价（写入实测样本的总价）</b></span><b class="num outval" id="sa-f-total">—</b></div>
+              <p class="small" style="margin-bottom:0">字段旁标签说明来源：「自动识别」= 从粘贴文字中提取；「金额为猜测」= 没找到带关键词的金额，取了文中最大的 ¥ 金额，请务必核对；「未识别待填」= 没提取到，可手填（只有总价必填）。样本结构与手动录入一致：App 显示价 + 附加费 = 总价；选「已包含」时显示价记总价、附加费记 0，选「需另加」时显示价记总价、附加费记分项合计。</p>
+            </div>
+          </div>
+
+          <div class="sa-sub">
+            <h3 style="margin-top:0">第 3 步 · 确认入库</h3>
+            <p class="small" style="margin-top:0">入库后这条记录会追加到下方「App 实测录入」样本库（与手动录入共用同一份数据），样本数、最近价、实测均价、与建议对外价的偏差、货拉拉结论区，以及「承运商比价」里的货拉拉实测均价都会自动刷新；样本可逐条删除。<b>数据只在当前页面会话内，刷新不保存。</b></p>
+            <div class="sa-actions" style="margin-bottom:0">
+              <button class="btn" id="sa-confirm" type="button">确认入库到实测样本库</button>
+              <span class="small" id="sa-confirm-msg" role="status"></span>
+            </div>
+            <div id="sa-confirm-box"></div>
+          </div>
+        </div>
+        <div class="sa-toast" id="sa-toast" role="status"></div>
+
+        <h2>车型映射</h2>
+        <div class="card" style="padding:6px 16px">
+          <table class="tbl">
+            <tr><th>本计算器车型</th><th>货拉拉对应车型</th><th>说明</th></tr>
+            <tr><td>新能源微面</td><td>小面包车</td><td>货量偏大时可改用中面包车参数对照</td></tr>
+            <tr><td>新能源 4.2 厢式</td><td>中货车（近似）</td><td>货拉拉无同名车型；不限行优势平台价不体现</td></tr>
+            <tr><td>燃油 4.2 厢式</td><td>中货车</td><td>与新能源 4.2 共用中货车参数估算</td></tr>
+            <tr><td>6.8 厢式</td><td>6.8 米大货车</td><td>分段计价：含 15km，16–50km 段 8 元/km，50km 以上 5.5 元/km</td></tr>
+            <tr><td>4.2 冷藏</td><td>无标准对应</td><td>企业 / 专项服务，不做公式估算，需 App 实测</td></tr>
+          </table>
+        </div>
+
+        <h2>当前场景（自动引用报价计算器）</h2>
+        <div class="card">
+          <div class="kv"><span>计算器车型 → 货拉拉估算车型</span><b><span id="l-veh">—</span> → <span id="l-map">—</span></b></div>
+          <div class="kv"><span>单程里程 / 点位数 / 实际等待</span><b class="num"><span id="l-km">—</span> km / <span id="l-points">—</span> 点 / <span id="l-wait">—</span> 分钟</b></div>
+          <div class="kv"><span>合同建议对外价（含税，整车包趟）</span><b class="num outval" id="l-suggest">—</b></div>
+          <div class="kv"><span>合同成本底线价（含税）</span><b class="num" id="l-floor">—</b></div>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="field"><label for="l-ex1">附加项 · 搬运/装卸费（元/单）</label><input type="number" id="l-ex1" min="0" step="1" /></div>
+            <div class="field"><label for="l-ex2">附加项 · 高速/停车费（元/单）</label><input type="number" id="l-ex2" min="0" step="1" /></div>
+            <div class="field"><label for="l-ex3">附加项 · 夜间/高峰动态加价（元/单）</label><input type="number" id="l-ex3" min="0" step="1" /></div>
+          </div>
+          <p class="small" style="margin-bottom:0">附加项按一单手填：单点直送计一次；逐点拆单时每单各计一次。搬运/装卸另计、高速停车实报实销，不含在起步/里程价内。</p>
+        </div>
+
+        <h2>货拉拉公式估算参数（可改 · 第三方公开报道区间，非官方定价）</h2>
+        <div class="grid grid-3" id="lala-param-cards"></div>
+        <p class="small">取法：小面包 30 元含 5km；中面包 53 元（报道区间 50–56 取中值）；小货 60 元（55–65 取中值）；中货 115 元含 7.5km（100–130、含 5–10km 取中值）；6.8 米 300 元含 15km。等候：小型车免费 40 分钟、超时 5 元/10 分钟；大车免费 60 分钟、超时 10 元/15 分钟；中货车按小型车等候规则计。非 6.8 车型「50km 以上单价」与超距单价相同、不单独分段。</p>
+
+        <h2>估算结果</h2>
+        <div class="card">
+          <div class="kv"><span>基础运费（单点，按单程里程）</span><b class="num" id="l-base">—</b></div>
+          <div class="kv"><span>等候超时费（超出免费等候按计费单位向上取整）</span><b class="num" id="l-waitfee">—</b></div>
+          <div class="kv"><span>附加项合计（元/单）</span><b class="num" id="l-extras">—</b></div>
+          <div class="kv"><span><b>货拉拉单点直送估算总价（仅送 1 个点）</b></span><b class="num outval" id="l-single">—</b></div>
+          <p class="small">单点价只送 1 个目的地，不能直接与多点包趟总价比，要看下面的拆单对比。</p>
+          <table class="tbl" style="margin-top:8px">
+            <tr><th>对比项目</th><th class="n">总价（元）</th><th class="n">与建议价差额</th><th class="n">差额 %</th><th class="n">每点均价</th></tr>
+            <tbody id="l-compare-body"></tbody>
+          </table>
+          <p class="small">拆单口径：平均单点距离按<b>门店沿线路均匀分布</b>的近似假设（第 k 个门店距仓 ≈ 总里程 × k / 点位数，取平均）；真实距离以 App 逐单为准。拆单总价（A）才是多点场景与包趟的可比口径；一单近似（B）只按下单总里程计、未计逐点等待/搬运重复收费，是下限参考，平台常规单并不承诺多点串点。</p>
+          <div class="conclusion" id="l-concl1">—</div>
+          <div class="conclusion" id="l-concl2">—</div>
+          <div class="conclusion" id="l-concl3">—</div>
+        </div>
+
+        <h2>App 实测录入（结论优先以实测为准）</h2>
+        <div class="card">
+          <p class="small" style="margin-top:0">在货拉拉 App 输入相同起终点询价后录入。同一线路建议不同时段多采几次，动态价以最近一次与均价为准。<b>采样只在当前页面会话内计算，刷新页面不会保存。</b></p>
+          <div id="sample-list"></div>
+          <button class="btn ghost sm" id="sample-add">＋ 添加一条采样</button>
+          <div style="margin-top:14px">
+            <div class="kv"><span>实测样本数</span><b class="num" id="s-count">0 条</b></div>
+            <div class="kv"><span>最近一次实测总价</span><b class="num outval" id="s-latest">—</b></div>
+            <div class="kv"><span>多次实测均价</span><b class="num outval" id="s-avg">—</b></div>
+            <div class="kv"><span>最近实测与建议价偏差</span><b class="num" id="s-devlatest">—</b></div>
+            <div class="kv"><span>实测均价与建议价偏差</span><b class="num" id="s-devavg">—</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 模块5 承运商比价 ================= -->
+      <section id="tab-compare" role="tabpanel" hidden>
+        <h1>承运商比价 · 货主用（3 家同口径比价）</h1>
+        <p class="lede">统一场景自动取自报价计算器：<span class="num" id="cmp-scene">—</span>。各家原始报价填下面卡片，页面自动折算含税可比总价并打综合分。示例三家为演示填写，非真实公司。</p>
+        <div class="grid grid-3" id="carrier-cards" style="margin-top:12px"></div>
+
+        <h2>统一折算与综合评分（100 分制）</h2>
+        <div class="card" style="padding:6px 16px;overflow-x:auto">
+          <table class="tbl" id="cmp-table">
+            <thead><tr><th>项目</th><th class="n" id="cmp-h0">承运商 A</th><th class="n" id="cmp-h1">承运商 B</th><th class="n" id="cmp-h2">承运商 C</th></tr></thead>
+            <tbody id="cmp-body"></tbody>
+          </table>
+        </div>
+        <p class="small">评分构成：价格 40（最低可比价得满分，其余按比例）+ 准时 20（准时率 × 20）+ 破损/异常 15（破损率 0% 满分，≥5% 为 0 分）+ 运力稳定性 15（评分 ÷ 5 × 15）+ 账期发票 10（账期 5 分，60 天封顶；发票对接 5 分）。</p>
+        <div class="note"><b>使用提示：</b>不要只选总价最低的一家。先看可比总价（隐藏项补齐后经常反超），再看综合评分与诊断；偏低价要问清旺季保供、破损赔付和临时加价条款，并写入合同。</div>
+
+        <h2>货拉拉参考（不参与综合评分排名）</h2>
+        <div class="card">
+          <p class="small" style="margin-top:0"><b>为什么不排名：</b>货拉拉是平台零售动态价口径（单点直送、临时调度），与 B 端合同价（整车包趟、多点串点、稳定性与账期承诺）口径不同，准时 / 破损 / 稳定性不可比，因此只作价格锚点参考。明细与口径见「货拉拉比价」模块；有 App 实测时优先看实测均价。</p>
+          <div class="kv"><span>货拉拉单点直送估算价（仅送 1 点，参考）</span><b class="num" id="cmp-lala-single">—</b></div>
+          <div class="kv"><span>货拉拉逐点拆单总价（多点可比口径）</span><b class="num" id="cmp-lala-split">—</b></div>
+          <div class="kv"><span>货拉拉一单多点近似价（下限参考）</span><b class="num" id="cmp-lala-one">—</b></div>
+          <div class="kv"><span>货拉拉 App 实测均价（优先）</span><b class="num" id="cmp-lala-avg">待录入</b></div>
+          <div class="kv"><span>拆单总价与建议价偏差</span><b class="num" id="cmp-lala-dev">—</b></div>
+        </div>
+      </section>
+
+      <!-- ================= 模块6 行情区间参考 ================= -->
+      <section id="tab-market" role="tabpanel" hidden>
+        <h1>行情区间参考 · 车型 × 里程段</h1>
+        <p class="lede">口径：5–8 个点门店配送、整车包趟、平峰为主、返程空驶、含税。P25 / P50 / P75 由成本参数库的成本模型<b>推导</b>，不是真实市场成交价统计；随参数库修改实时重算。攒到真实样本后用样本分位数替换，并登记样本数与校准日期。</p>
+        <div class="card" style="margin:12px 0">
+          <div class="form-grid">
+            <div class="field"><label for="m-coef">推导假设 · 综合系数</label><input type="number" id="m-coef" step="0.01" /></div>
+            <div class="field"><label for="m-mgmt">推导假设 · 管理分摊率（%）</label><input type="number" id="m-mgmt" step="1" /></div>
+            <div class="field"><label for="m-toll">推导假设 · 路桥停车（元）</label><input type="number" id="m-toll" step="1" /></div>
+            <div class="field"><label for="m-points">推导假设 · 测算点位数</label><input type="number" id="m-points" step="0.5" /></div>
+          </div>
+          <p class="small" style="margin-bottom:0">P25 ≈ 底线 + 低毛利 / P50 ≈ 中位毛利 / P75 ≈ 高服务或临时单（完全成本测算 × 1.05 / 1.18 / 1.32，取整到十元）。</p>
+        </div>
+        <div id="market-blocks"></div>
+        <div class="note" style="margin-top:14px"><b>校准方法：</b>每积累一个车型 × 里程段的真实成交样本（合同价 / 中标价优先，临时单单独标记），按月统计 P25 / P50 / P75 替换推导值，并登记样本数与日期；样本数小于 10 的区间继续标注为示例推导。当前全部区间样本数为空、校准日期待登记。</div>
+      </section>
+
+      <!-- ================= 模块7 典型线路示例 ================= -->
+      <section id="tab-lines" role="tabpanel" hidden>
+        <h1>典型线路示例 · 与报价计算器同口径</h1>
+        <p class="lede">三条线路均为示例设定，非真实订单。三档价按成本参数库与计算器系数表实时计算（装卸按司机帮卸计；本表为简化口径，等待超时费未计入——带入计算器后如需计等待费请另填实际等待）。点「带入计算器」可把该线路参数一键填入报价计算器细算。</p>
+        <div class="card" style="margin:12px 0">
+          <div class="form-grid" style="max-width:520px">
+            <div class="field"><label for="ln-margin">目标毛利率（%）</label><input type="number" id="ln-margin" step="1" /></div>
+            <div class="field"><label for="ln-mgmt">管理分摊率（%）</label><input type="number" id="ln-mgmt" step="1" /></div>
+          </div>
+        </div>
+        <div class="grid" id="line-cards"></div>
+        <div class="note" style="margin-top:14px"><b>演示要点：</b>1）点位多（8 点）时多点费是大头，谈价先谈单点费；2）里程长、点位少的郊区线路，能耗与维保占比上升，燃油车油价波动直接传导到能耗项；3）系数连乘 = 时段 × 区域 × 空驶（1.08）× 装载率（80% 档 1.05），与计算器一致。以上均为示例参数口径，待真实数据校准。</div>
+      </section>
+    </main>
+
+    <script>
+    'use strict';
+    /* ================= 数据（与 Excel 示例参数一致） ================= */
+    var VEHICLES = ['新能源微面','新能源4.2厢式','燃油4.2厢式','6.8厢式','4.2冷藏'];
+    var params = {
+      '新能源微面':   {rent:2800, ins:450, driver:7500, etype:'电',   cons:32, eprice:1.2, maint:0.12, tire:0.08, point:15, wait:30, note:'载方约4-5方，小店补货'},
+      '新能源4.2厢式':{rent:4500, ins:650, driver:8500, etype:'电',   cons:38, eprice:1.2, maint:0.18, tire:0.12, point:20, wait:35, note:'门店配送主力车型，不限行'},
+      '燃油4.2厢式':  {rent:3800, ins:700, driver:8500, etype:'柴油', cons:18, eprice:7.5, maint:0.25, tire:0.14, point:20, wait:35, note:'五环内货车限行，需通行证'},
+      '6.8厢式':     {rent:6500, ins:900, driver:9500, etype:'柴油', cons:24, eprice:7.5, maint:0.32, tire:0.20, point:25, wait:40, note:'大方量/多点串点，限行更严'},
+      '4.2冷藏':     {rent:5800, ins:750, driver:8800, etype:'柴油', cons:20, eprice:7.5, maint:0.28, tire:0.14, point:22, wait:35, note:'含冷机油耗与维保溢价'}
+    };
+    var days = 26;
+    var coef = {
+      period:{'平峰':1,'早高峰':1.15,'夜间':1.2},
+      region:{'五环内':1.15,'五环-六环':1.05,'六环外':1},
+      coop:{'临时单':1.2,'月度框架':1.05,'年度合同':0.95},
+      empty:1.08, loadLow:1.15, loadMid:1.05, loadHigh:1,
+      loadFee:{'司机帮卸':50,'自带装卸工':120}
+    };
+    var calc = {vehicle:'新能源4.2厢式', km:35, points:6, multi:true, pointFee:20, freeWait:30, actualWait:50,
+      waitPrice:35, load:'司机帮卸', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:80,
+      empty:true, toll:20, margin:15, vat:9, taxIncl:true, monthlyTrips:22, tripsPerDay:1, mgmt:10};
+
+    var LALA_MAP = {'新能源微面':'小面包车','新能源4.2厢式':'中货车','燃油4.2厢式':'中货车','6.8厢式':'6.8米大货车','4.2冷藏':null};
+    var LALA_VEHICLES = ['小面包车','中面包车','小货车','中货车','6.8米大货车'];
+    var lalaParams = {
+      '小面包车':  {start:30,  incl:5,   over:3,   long:3,   freeWait:40, waitFee:5,  waitUnit:10, note:'第三方报道值'},
+      '中面包车':  {start:53,  incl:5,   over:4,   long:4,   freeWait:40, waitFee:5,  waitUnit:10, note:'起步价为区间50-56中值'},
+      '小货车':    {start:60,  incl:5,   over:4,   long:4,   freeWait:40, waitFee:5,  waitUnit:10, note:'起步价为区间55-65中值'},
+      '中货车':    {start:115, incl:7.5, over:5.3, long:5.3, freeWait:40, waitFee:5,  waitUnit:10, note:'起步价/含公里为区间中值'},
+      '6.8米大货车':{start:300, incl:15,  over:8,   long:5.5, freeWait:60, waitFee:10, waitUnit:15, note:'分段计价：16-50km段/50km以上段'}
+    };
+    var lalaExtras = {handling:0, toll:0, surge:0};
+    var samples = [];
+
+    var carriers = [
+      {name:'承运商A（示例）', price:1250, taxIncl:true,  vat:9, loadIncl:true,  loadFee:0,  freeWait:30, waitRate:35, pointFee:20, term:30, ontime:97, damage:0.2, stability:5, invoice:5},
+      {name:'承运商B（示例）', price:880,  taxIncl:false, vat:9, loadIncl:false, loadFee:50, freeWait:30, waitRate:40, pointFee:18, term:45, ontime:94, damage:0.5, stability:4, invoice:4},
+      {name:'承运商C（示例）', price:720,  taxIncl:true,  vat:9, loadIncl:false, loadFee:80, freeWait:15, waitRate:30, pointFee:25, term:15, ontime:88, damage:1.2, stability:3, invoice:4}
+    ];
+    var marketAsm = {coef:1.08, mgmt:10, toll:20, points:6.5};
+    var lineAsm = {margin:15, mgmt:10};
+    var LINES = [
+      {name:'线路 1 · 大兴仓 → 五环内商圈', vehicle:'新能源4.2厢式', km:25, points:8, region:'五环内',   toll:15},
+      {name:'线路 2 · 通州仓 → 朝阳门店群', vehicle:'新能源4.2厢式', km:35, points:6, region:'五环-六环', toll:20},
+      {name:'线路 3 · 房山仓 → 郊区门店',   vehicle:'燃油4.2厢式',   km:55, points:4, region:'六环外',   toll:30}
+    ];
+
+    /* ================= 工具 ================= */
+    function $(id){ return document.getElementById(id); }
+    function num(v, d){ var n = parseFloat(v); return isFinite(n) ? n : (d||0); }
+    function money(x){ if(x===null||x===undefined||!isFinite(x)) return '—';
+      return '¥' + x.toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+    function money0(x){ if(x===null||x===undefined||!isFinite(x)) return '—';
+      return '¥' + Math.round(x).toLocaleString('zh-CN'); }
+    function plain(x, dec){ if(x===null||x===undefined||!isFinite(x)) return '—';
+      return x.toLocaleString('zh-CN',{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+    function pctSigned(x){ if(x===null||x===undefined||!isFinite(x)) return '—';
+      return (x>=0?'+':'−') + Math.abs(x*100).toFixed(1) + '%'; }
+    function setText(id, txt){ var el=$(id); if(el) el.textContent = txt; }
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function dayCosts(v){ var p=params[v]; return {veh:(p.rent+p.ins)/days, drv:p.driver/days}; }
+
+    /* ================= 报价计算器模型（与 Excel 公式逐项对应） ================= */
+    function computeCalc(){
+      var p = params[calc.vehicle], dc = dayCosts(calc.vehicle);
+      var rt = calc.empty ? 2 : 1.5;
+      var totalKm = calc.km * rt;
+      var vehTrip = dc.veh / calc.tripsPerDay;
+      var drvTrip = dc.drv / calc.tripsPerDay;
+      var energy = totalKm * p.cons / 100 * p.eprice;
+      var maint = totalKm * (p.maint + p.tire);
+      var loadFee = calc.load === '无' ? 0 : (coef.loadFee[calc.load] || 0);
+      var direct = vehTrip + drvTrip + energy + maint + calc.toll + loadFee;
+      var multiFee = calc.multi ? Math.max(calc.points-1,0) * calc.pointFee : 0;
+      var waitFee = Math.max(calc.actualWait - calc.freeWait, 0) / 60 * calc.waitPrice;
+      var pc = coef.period[calc.period], rc = coef.region[calc.region];
+      var ec = calc.empty ? coef.empty : 1;
+      var lc = calc.loadRate >= 90 ? coef.loadHigh : (calc.loadRate >= 70 ? coef.loadMid : coef.loadLow);
+      var cc = coef.coop[calc.coop];
+      var base = direct + multiFee + waitFee;
+      var prod = pc * rc * ec * lc;
+      var adj = base * (prod - 1);
+      var subtotal = base + adj;
+      var mgmtAmt = subtotal * calc.mgmt / 100;
+      var taxF = calc.taxIncl ? 1 : 1 / (1 + calc.vat/100);
+      var floor = (subtotal + mgmtAmt) * taxF;
+      var market = floor * cc;
+      var suggest = calc.margin >= 100 ? 0 : floor / (1 - calc.margin/100);
+      var suggestTax = calc.taxIncl ? suggest : suggest * (1 + calc.vat/100);
+      var floorTax = calc.taxIncl ? floor : floor * (1 + calc.vat/100);
+      return {p:p, dc:dc, rt:rt, totalKm:totalKm, vehTrip:vehTrip, drvTrip:drvTrip, energy:energy, maint:maint,
+        loadFee:loadFee, direct:direct, multiFee:multiFee, waitFee:waitFee, pc:pc, rc:rc, ec:ec, lc:lc, cc:cc,
+        base:base, prod:prod, adj:adj, subtotal:subtotal, mgmtAmt:mgmtAmt, floor:floor, market:market,
+        suggest:suggest, suggestTax:suggestTax, floorTax:floorTax,
+        perPoint: calc.points>0 ? suggest/calc.points : 0, perKm: calc.km>0 ? suggest/calc.km : 0,
+        monthSuggest: suggest*calc.monthlyTrips, monthFloor: floor*calc.monthlyTrips};
+    }
+
+    /* 通用测算：与 computeCalc 逐项同公式，供批量导入逐行调用（参数取当前参数库/系数表） */
+    function computeFor(o){
+      var p = params[o.vehicle], dc = dayCosts(o.vehicle);
+      var rt = o.empty ? 2 : 1.5;
+      var totalKm = o.km * rt;
+      var vehTrip = dc.veh / o.tripsPerDay, drvTrip = dc.drv / o.tripsPerDay;
+      var energy = totalKm * p.cons / 100 * p.eprice;
+      var maint = totalKm * (p.maint + p.tire);
+      var loadFee = o.load === '无' ? 0 : (coef.loadFee[o.load] || 0);
+      var direct = vehTrip + drvTrip + energy + maint + o.toll + loadFee;
+      var multiFee = Math.max(o.points-1,0) * o.pointFee;
+      var waitFee = Math.max(o.actualWait - o.freeWait, 0) / 60 * o.waitPrice;
+      var prod = (coef.period[o.period]||1) * (coef.region[o.region]||1) * (o.empty ? coef.empty : 1) *
+        (o.loadRate >= 90 ? coef.loadHigh : (o.loadRate >= 70 ? coef.loadMid : coef.loadLow));
+      var base = direct + multiFee + waitFee;
+      var subtotal = base * prod;
+      var floor = subtotal * (1 + o.mgmt/100);
+      var market = floor * (coef.coop[o.coop]||1);
+      var suggest = o.margin >= 100 ? 0 : floor / (1 - o.margin/100);
+      return {floor:floor, market:market, suggest:suggest,
+        perPoint: o.points>0 ? suggest/o.points : 0, perKm: o.km>0 ? suggest/o.km : 0,
+        monthSuggest: suggest * o.monthlyTrips};
+    }
+
+    /* ================= 货拉拉模型 ================= */
+    function lalaBase(veh, km){
+      var q = lalaParams[veh];
+      if(veh === '6.8米大货车'){
+        return q.start + Math.max(0, Math.min(km,50) - q.incl) * q.over + Math.max(0, km-50) * q.long;
+      }
+      return q.start + Math.max(0, km - q.incl) * q.over;
+    }
+    function lalaWaitFee(veh, waitMin){
+      var q = lalaParams[veh];
+      var over = Math.max(0, waitMin - q.freeWait);
+      if(q.waitUnit <= 0 || over <= 0) return 0;
+      return Math.floor((over + q.waitUnit - 1) / q.waitUnit) * q.waitFee;
+    }
+    function computeLala(cc){
+      var mapped = LALA_MAP[calc.vehicle];
+      var extras = lalaExtras.handling + lalaExtras.toll + lalaExtras.surge;
+      var r = {mapped:mapped, extras:extras, hasEst: !!mapped};
+      if(mapped){
+        r.baseSingle = lalaBase(mapped, calc.km);
+        r.waitSingle = lalaWaitFee(mapped, calc.actualWait);
+        r.single = r.baseSingle + r.waitSingle + extras;
+        r.avgDist = calc.points > 0 ? calc.km * (calc.points+1) / (2*calc.points) : 0;
+        r.splitBase = lalaBase(mapped, r.avgDist);
+        r.splitWait = calc.points > 0 ? lalaWaitFee(mapped, calc.actualWait / calc.points) : 0;
+        r.split = (r.splitBase + r.splitWait + extras) * calc.points;
+        r.oneOrder = r.single;
+      }
+      r.suggestTax = cc.suggestTax;
+      return r;
+    }
+    function sampleStats(){
+      var totals = [];
+      samples.forEach(function(s){ if(isFinite(s.price)) totals.push(num(s.price,0) + num(s.extra,0)); });
+      var n = totals.length;
+      return {n:n, latest: n? totals[n-1] : null,
+        avg: n? totals.reduce(function(a,b){return a+b;},0)/n : null};
+    }
+    </script>
+
+    <script>
+    'use strict';
+    /* ================= 渲染：成本参数库 ================= */
+    function renderParams(){
+      var wrap = $('param-cards'); wrap.innerHTML = '';
+      VEHICLES.forEach(function(v){
+        var p = params[v], dc = dayCosts(v);
+        var card = document.createElement('div'); card.className = 'card';
+        card.innerHTML =
+          '<div class="veh-head"><h3 style="margin:0">' + esc(v) + '</h3><span class="tiny">' + esc(p.note) + '</span></div>' +
+          '<div class="param-grid" style="margin-top:10px">' +
+          pf(v,'rent','车辆月租金/折旧（元/月）',p.rent,1) + pf(v,'ins','月保险年检分摊（元/月）',p.ins,1) +
+          pf(v,'driver','司机月薪+社保（元/月）',p.driver,1) +
+          '<div class="field"><label>能源类型</label><select data-pveh="' + esc(v) + '" data-pkey="etype">' +
+            ['电','柴油','汽油'].map(function(t){ return '<option' + (p.etype===t?' selected':'') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+          pf(v,'cons','百公里能耗（kWh 或 L）',p.cons,0.5) + pf(v,'eprice','能源单价（元）',p.eprice,0.1) +
+          pf(v,'maint','维保（元/km）',p.maint,0.01) + pf(v,'tire','轮胎（元/km）',p.tire,0.01) +
+          pf(v,'point','默认单点作业费（元/点）',p.point,1) + pf(v,'wait','等待单价（元/小时）',p.wait,1) +
+          '</div>' +
+          '<div class="kv"><span>车辆日固定成本（元/天）</span><b class="num outval" data-dayveh="' + esc(v) + '">' + money(dc.veh) + '</b></div>' +
+          '<div class="kv"><span>司机日成本（元/天）</span><b class="num outval" data-daydrv="' + esc(v) + '">' + money(dc.drv) + '</b></div>';
+        wrap.appendChild(card);
+      });
+      wrap.querySelectorAll('input[data-pveh], select[data-pveh]').forEach(function(el){
+        el.addEventListener('input', function(){
+          var v = el.getAttribute('data-pveh'), k = el.getAttribute('data-pkey');
+          params[v][k] = (k === 'etype') ? el.value : num(el.value, 0);
+          update();
+        });
+      });
+      function pf(v, k, label, val, step){
+        return '<div class="field"><label>' + label + '</label><input type="number" step="' + step + '" value="' + val + '" data-pveh="' + esc(v) + '" data-pkey="' + k + '" /></div>';
+      }
+    }
+
+    /* ================= 渲染：货拉拉参数卡 ================= */
+    function renderLalaParams(){
+      var wrap = $('lala-param-cards'); wrap.innerHTML = '';
+      LALA_VEHICLES.forEach(function(v){
+        var q = lalaParams[v];
+        var card = document.createElement('div'); card.className = 'card';
+        card.innerHTML = '<h3 style="margin-top:0">' + esc(v) + '</h3><div class="param-grid">' +
+          lf(v,'start','起步价（元）',q.start,1) + lf(v,'incl','含公里（km）',q.incl,0.5) +
+          lf(v,'over','超距单价（元/km）',q.over,0.1) + lf(v,'long','50km以上单价（元/km）',q.long,0.1) +
+          lf(v,'freeWait','免费等候（分钟）',q.freeWait,5) + lf(v,'waitFee','超时费（元/单位）',q.waitFee,1) +
+          lf(v,'waitUnit','超时计费单位（分钟）',q.waitUnit,1) +
+          '</div><p class="tiny" style="margin-bottom:0">' + esc(q.note) + '</p>';
+        wrap.appendChild(card);
+      });
+      wrap.querySelectorAll('input[data-lveh]').forEach(function(el){
+        el.addEventListener('input', function(){
+          lalaParams[el.getAttribute('data-lveh')][el.getAttribute('data-lkey')] = num(el.value, 0);
+          update();
+        });
+      });
+      function lf(v, k, label, val, step){
+        return '<div class="field"><label>' + label + '</label><input type="number" step="' + step + '" value="' + val + '" data-lveh="' + esc(v) + '" data-lkey="' + k + '" /></div>';
+      }
+    }
+
+    /* ================= 渲染：承运商卡片 ================= */
+    function renderCarriers(){
+      var wrap = $('carrier-cards'); wrap.innerHTML = '';
+      carriers.forEach(function(c, i){
+        var card = document.createElement('div'); card.className = 'card';
+        card.innerHTML = '<div class="field"><label>承运商名称</label><input type="text" value="' + esc(c.name) + '" data-ci="' + i + '" data-ck="name" /></div>' +
+          cf(i,'price','单趟报价（元，所报口径，首点价）',c.price,1) +
+          '<div class="field"><label>报价是否含税</label><select data-ci="' + i + '" data-ck="taxIncl"><option value="1"' + (c.taxIncl?' selected':'') + '>是</option><option value="0"' + (!c.taxIncl?' selected':'') + '>否（按税率折算含税）</option></select></div>' +
+          cf(i,'vat','增值税率 %（不含税时用）',c.vat,0.5) +
+          '<div class="field"><label>报价是否含装卸</label><select data-ci="' + i + '" data-ck="loadIncl"><option value="1"' + (c.loadIncl?' selected':'') + '>是</option><option value="0"' + (!c.loadIncl?' selected':'') + '>否</option></select></div>' +
+          cf(i,'loadFee','装卸费另计（元/趟，含装卸填 0）',c.loadFee,1) +
+          cf(i,'freeWait','免费等待（分钟）',c.freeWait,5) +
+          cf(i,'waitRate','等待超时费（元/小时）',c.waitRate,1) +
+          cf(i,'pointFee','多点费（元/点，首点之外；已含全部点位填 0）',c.pointFee,1) +
+          cf(i,'term','月结账期（天，越长越有利，60 天封顶计分）',c.term,1) +
+          cf(i,'ontime','准时率 %（近 3 个月台账/承诺值）',c.ontime,0.5) +
+          cf(i,'damage','破损率 %（越低越好，≥5% 该项 0 分）',c.damage,0.1) +
+          '<div class="field"><label>运力稳定性评分（1–5）</label><select data-ci="' + i + '" data-ck="stability">' + sel15(c.stability) + '</select></div>' +
+          '<div class="field"><label>发票合规与系统对接评分（1–5）</label><select data-ci="' + i + '" data-ck="invoice">' + sel15(c.invoice) + '</select></div>';
+        wrap.appendChild(card);
+      });
+      wrap.querySelectorAll('input[data-ci], select[data-ci]').forEach(function(el){
+        el.addEventListener('input', function(){
+          var i = +el.getAttribute('data-ci'), k = el.getAttribute('data-ck');
+          if(k === 'name') carriers[i].name = el.value;
+          else if(k === 'taxIncl' || k === 'loadIncl') carriers[i][k] = el.value === '1';
+          else if(k === 'stability' || k === 'invoice') carriers[i][k] = +el.value;
+          else carriers[i][k] = num(el.value, 0);
+          update();
+        });
+      });
+      function cf(i, k, label, val, step){
+        return '<div class="field"><label>' + label + '</label><input type="number" step="' + step + '" value="' + val + '" data-ci="' + i + '" data-ck="' + k + '" /></div>';
+      }
+      function sel15(cur){ var s=''; for(var n=1;n<=5;n++) s += '<option value="' + n + '"' + (cur===n?' selected':'') + '>' + n + '</option>'; return s; }
+    }
+
+    /* ================= 渲染：App 实测采样 ================= */
+    function renderSamples(){
+      var wrap = $('sample-list'); wrap.innerHTML = '';
+      if(samples.length === 0){
+        wrap.innerHTML = '<p class="small">暂无采样。点下方按钮添加第一条。</p>';
+      }
+      samples.forEach(function(s, i){
+        var total = isFinite(s.price) ? num(s.price,0) + num(s.extra,0) : null;
+        var card = document.createElement('div'); card.className = 'sample-card';
+        card.innerHTML = '<div class="sample-grid">' +
+          '<div class="field" style="margin:0"><label>日期时间</label><input type="datetime-local" value="' + esc(s.dt||'') + '" data-si="' + i + '" data-sk="dt" /></div>' +
+          '<div class="field" style="margin:0"><label>起点</label><input type="text" value="' + esc(s.from||'') + '" placeholder="如 大兴仓" data-si="' + i + '" data-sk="from" /></div>' +
+          '<div class="field" style="margin:0"><label>终点</label><input type="text" value="' + esc(s.to||'') + '" placeholder="如 朝阳门店" data-si="' + i + '" data-sk="to" /></div>' +
+          '<div class="field" style="margin:0"><label>货拉拉车型</label><select data-si="' + i + '" data-sk="veh">' +
+            LALA_VEHICLES.map(function(v){ return '<option' + (s.veh===v?' selected':'') + '>' + v + '</option>'; }).join('') + '</select></div>' +
+          '<div class="field" style="margin:0"><label>App 显示价（元）</label><input type="number" step="0.5" value="' + (isFinite(s.price)? s.price : '') + '" data-si="' + i + '" data-sk="price" /></div>' +
+          '<div class="field" style="margin:0"><label>附加费（元）</label><input type="number" step="0.5" value="' + (isFinite(s.extra)? s.extra : 0) + '" data-si="' + i + '" data-sk="extra" /></div>' +
+          '</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">' +
+          '<span class="small">总价（显示价 + 附加费）：<b class="num outval">' + (total===null?'—':money(total)) + '</b></span>' +
+          '<button class="btn danger sm" data-del="' + i + '">删除</button></div>';
+        wrap.appendChild(card);
+      });
+      wrap.querySelectorAll('input[data-si], select[data-si]').forEach(function(el){
+        el.addEventListener('input', function(){
+          var i = +el.getAttribute('data-si'), k = el.getAttribute('data-sk');
+          if(k === 'price' || k === 'extra') samples[i][k] = el.value === '' ? NaN : num(el.value, 0);
+          else samples[i][k] = el.value;
+          var card = el.closest('.sample-card');
+          if(card && (k === 'price' || k === 'extra')){
+            var b = card.querySelector('b.outval');
+            if(b) b.textContent = isFinite(samples[i].price) ? money(num(samples[i].price,0) + num(samples[i].extra,0)) : '—';
+          }
+          update();
+        });
+      });
+      wrap.querySelectorAll('button[data-del]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          samples.splice(+btn.getAttribute('data-del'), 1);
+          renderSamples(); update();
+        });
+      });
+    }
+
+    /* ================= 主更新：重算全部模块 ================= */
+    function update(){
+      var cc = computeCalc();
+      /* --- 计算器输出 --- */
+      document.querySelectorAll('.taxlabel').forEach(function(el){ el.textContent = calc.taxIncl ? '含税' : '不含税'; });
+      setText('p-floor', money(cc.floor)); setText('p-market', money(cc.market)); setText('p-suggest', money(cc.suggest));
+      setText('p-perpoint', money(cc.perPoint)); setText('p-perkm', money(cc.perKm));
+      setText('p-monthsuggest', money(cc.monthSuggest)); setText('p-monthfloor', money(cc.monthFloor));
+      setText('p-suggesttax', money(cc.suggestTax));
+      setText('d-vehday', money(cc.dc.veh)); setText('d-drvday', money(cc.dc.drv));
+      setText('d-rt', plain(cc.rt,1)); setText('d-totalkm', plain(cc.totalKm,1));
+      setText('d-cons', plain(cc.p.cons,0)); setText('d-eprice', money(cc.p.eprice));
+      setText('d-maintkm', plain(cc.p.maint + cc.p.tire, 2));
+      setText('d-veh', money(cc.vehTrip)); setText('d-drv', money(cc.drvTrip));
+      setText('d-energy', money(cc.energy)); setText('d-maint', money(cc.maint));
+      setText('d-toll', money(calc.toll)); setText('d-load', money(cc.loadFee));
+      setText('d-direct', money(cc.direct)); setText('d-multi', money(cc.multiFee)); setText('d-wait', money(cc.waitFee));
+      setText('d-prod', '× ' + cc.prod.toFixed(4)); setText('d-adj', money(cc.adj)); setText('d-mgmt', money(cc.mgmtAmt));
+      setText('d-full', money(cc.floor));
+      /* 参数库日成本回显 */
+      VEHICLES.forEach(function(v){
+        var dc = dayCosts(v);
+        var a = document.querySelector('[data-dayveh="' + v + '"]'); if(a) a.textContent = money(dc.veh);
+        var b = document.querySelector('[data-daydrv="' + v + '"]'); if(b) b.textContent = money(dc.drv);
+      });
+
+      /* --- 货拉拉 --- */
+      var ll = computeLala(cc), st = sampleStats();
+      setText('l-veh', calc.vehicle); setText('l-map', ll.mapped || '无标准对应（不估算）');
+      setText('l-km', plain(calc.km,1)); setText('l-points', calc.points); setText('l-wait', calc.actualWait);
+      setText('l-suggest', money(cc.suggestTax)); setText('l-floor', money(cc.floorTax));
+      if(ll.hasEst){
+        setText('l-base', money(ll.baseSingle)); setText('l-waitfee', money(ll.waitSingle));
+        setText('l-extras', money(ll.extras)); setText('l-single', money(ll.single));
+      } else {
+        setText('l-base', '—'); setText('l-waitfee', '—'); setText('l-extras', money(ll.extras));
+        setText('l-single', '无公式估算（冷藏需 App 实测）');
+      }
+      var rows = '';
+      rows += cmpRow('合同整车包趟（建议对外价）', cc.suggestTax, cc.suggestTax, calc.points, '基准行：一车串完所有点位');
+      if(ll.hasEst){
+        rows += cmpRow('货拉拉逐点拆单（A）', ll.split, cc.suggestTax, calc.points, '多点可比口径，均匀分布近似');
+        rows += cmpRow('货拉拉一单多点近似（B，下限）', ll.oneOrder, cc.suggestTax, calc.points, '未计逐点等待/搬运重复收费');
+        rows += cmpRow('货拉拉单点直送（参考，仅 1 点）', ll.single, cc.suggestTax, 1, '每点均价即总价本身，不可直接比');
+      } else {
+        rows += '<tr><td colspan="5">冷藏车型无公式估算，请以 App 实测价对比（见下方实测录入）。</td></tr>';
+      }
+      $('l-compare-body').innerHTML = rows;
+      function cmpRow(name, total, base, pts, note){
+        var diff = total - base, dp = base > 0 ? diff/base : 0;
+        return '<tr><td>' + name + '<div class="tiny">' + note + '</div></td><td class="n">' + money(total) + '</td>' +
+          '<td class="n">' + (diff===0?'0':(diff>0?'+':'−') + plain(Math.abs(diff),2)) + '</td>' +
+          '<td class="n">' + (diff===0?'0%':pctSigned(dp)) + '</td><td class="n">' + money(pts>0? total/pts : total) + '</td></tr>';
+      }
+      /* 结论（口径与 Excel 结论区一致，实测优先） */
+      var c1, c2;
+      if(!ll.hasEst){
+        c1 = '冷藏车型在货拉拉无标准对应车型，本模块不做公式估算，请以 App 实测价为准（见实测录入区），再与合同包趟价对比。';
+        c2 = '多点结论：冷藏无公式估算，待实测样本积累后再判断拆单与包趟孰优。';
+      } else if(st.latest !== null){
+        c1 = st.latest < cc.suggestTax
+          ? 'App 实测最近价约 ' + money0(st.latest) + '，低于合同建议价 ' + money0(cc.suggestTax) + '：临时单点、短距离需求用货拉拉更划算（实测优先于估算）。'
+          : 'App 实测最近价约 ' + money0(st.latest) + '，不低于合同建议价 ' + money0(cc.suggestTax) + '：本场景合同价并不贵，勿被平台起步价误导。';
+        c2 = ll.split > cc.suggestTax
+          ? '逐点拆单估算总价约 ' + money0(ll.split) + '，高于整车包趟建议价 ' + money0(cc.suggestTax) + '（每点均价 ' + money0(ll.split/calc.points) + ' vs 包趟 ' + money0(cc.suggestTax/calc.points) + '）：多点稳定线路用合同包趟车更划算，货拉拉只适合临时补单。'
+          : '逐点拆单估算总价约 ' + money0(ll.split) + '，不高于包趟建议价：先核实拆单里程假设与逐单搬运/等待是否重复收费，再决定，不要直接切换。';
+      } else {
+        c1 = ll.single < cc.suggestTax
+          ? '货拉拉单点估算约 ' + money0(ll.single) + '，低于合同建议价 ' + money0(cc.suggestTax) + '：临时单点、短距离、单门店直送，货拉拉更划算；但这是零售口径，不含多点串点与稳定性承诺。'
+          : '货拉拉单点估算约 ' + money0(ll.single) + '，不低于合同建议价 ' + money0(cc.suggestTax) + '：即使只送一个点，合同价也不吃亏。';
+        c2 = ll.split > cc.suggestTax
+          ? '逐点拆单估算总价约 ' + money0(ll.split) + '，高于整车包趟建议价 ' + money0(cc.suggestTax) + '（每点均价 ' + money0(ll.split/calc.points) + ' vs 包趟 ' + money0(cc.suggestTax/calc.points) + '）：多点稳定线路用合同包趟车更划算，货拉拉只适合临时补单。'
+          : '逐点拆单估算总价约 ' + money0(ll.split) + '，不高于包趟建议价：先核实拆单里程假设与逐单搬运/等待是否重复收费，再决定，不要直接切换。';
+      }
+      setText('l-concl1', c1); setText('l-concl2', c2);
+      setText('l-concl3', '口径提醒：货拉拉为平台零售动态价（随车型/时段/供需浮动），与 B 端合同价口径不同；当前实测样本 ' + st.n + ' 条，样本越新越可信。估算参数来自第三方公开报道区间、非官方定价，请以 App 实测为准；搬运/装卸另计、高速停车实报实销已单列在附加项中。');
+      /* 实测统计 */
+      setText('s-count', st.n + ' 条');
+      setText('s-latest', st.latest===null ? '—' : money(st.latest));
+      setText('s-avg', st.avg===null ? '—' : money(st.avg));
+      setText('s-devlatest', (st.latest===null || !cc.suggestTax) ? '—' : pctSigned((st.latest-cc.suggestTax)/cc.suggestTax));
+      setText('s-devavg', (st.avg===null || !cc.suggestTax) ? '—' : pctSigned((st.avg-cc.suggestTax)/cc.suggestTax));
+
+      /* --- 承运商比价 --- */
+      setText('cmp-scene', calc.km + ' km · ' + calc.points + ' 个点 · 实际等待 ' + calc.actualWait + ' 分钟 · 建议对外价（含税）' + money(cc.suggestTax));
+      var res = carriers.map(function(c){
+        var taxPrice = c.taxIncl ? c.price : c.price * (1 + c.vat/100);
+        var addPoints = Math.max(calc.points-1,0) * c.pointFee;
+        var addWait = Math.max(calc.actualWait - c.freeWait, 0) / 60 * c.waitRate;
+        var addLoad = c.loadIncl ? 0 : c.loadFee;
+        var total = taxPrice + addPoints + addWait + addLoad;
+        return {c:c, taxPrice:taxPrice, addPoints:addPoints, addWait:addWait, addLoad:addLoad, total:total};
+      });
+      var minTotal = Math.min.apply(null, res.map(function(r){ return r.total; }));
+      res.forEach(function(r){
+        r.sPrice = minTotal > 0 ? 40 * minTotal / r.total : 0;
+        r.sOntime = 20 * Math.min(r.c.ontime/100, 1);
+        r.sDamage = Math.max(0, 15 * (1 - (r.c.damage/100) / 0.05));
+        r.sStab = 15 * r.c.stability / 5;
+        r.sTerm = 5 * Math.min(r.c.term, 60) / 60 + 5 * r.c.invoice / 5;
+        r.score = r.sPrice + r.sOntime + r.sDamage + r.sStab + r.sTerm;
+        r.dev = cc.suggestTax > 0 ? (r.total - cc.suggestTax) / cc.suggestTax : 0;
+        r.diag = r.dev > 0.1 ? ['偏高：高于建议价 10% 以上，重点谈多点/等待/装卸等隐藏项','high']
+          : r.dev < -0.1 ? ['偏低：低于建议价 10% 以上，警惕低价风险（临时加价、旺季甩单、破损免赔）','low']
+          : ['合理：处于建议价 ±10% 区间内，结合综合评分决策','ok'];
+      });
+      var sorted = res.map(function(r,i){ return i; }).sort(function(a,b){ return res[b].score - res[a].score; });
+      res.forEach(function(r){ r.rank = sorted.indexOf(res.indexOf(r)) + 1; });
+      for(var i=0;i<3;i++) setText('cmp-h'+i, carriers[i].name || ('承运商 ' + 'ABC'[i]));
+      var body = '';
+      body += trow('含税折算价', res, function(r){ return money(r.taxPrice); });
+      body += trow('补齐多点费', res, function(r){ return money(r.addPoints); });
+      body += trow('补齐等待超时费', res, function(r){ return money(r.addWait); });
+      body += trow('补齐装卸费', res, function(r){ return money(r.addLoad); });
+      body += '<tr class="total"><td>可比单趟总价（含税）</td>' + res.map(function(r){ return '<td class="n">' + money(r.total) + '</td>'; }).join('') + '</tr>';
+      body += trow('价格分（40）', res, function(r){ return plain(r.sPrice,1); });
+      body += trow('准时分（20）', res, function(r){ return plain(r.sOntime,1); });
+      body += trow('破损/异常分（15）', res, function(r){ return plain(r.sDamage,1); });
+      body += trow('运力稳定性分（15）', res, function(r){ return plain(r.sStab,1); });
+      body += trow('账期发票分（10）', res, function(r){ return plain(r.sTerm,1); });
+      body += '<tr class="total"><td>综合评分</td>' + res.map(function(r){ return '<td class="n">' + plain(r.score,1) + '</td>'; }).join('') + '</tr>';
+      body += '<tr><td>排名</td>' + res.map(function(r){ return '<td class="n"><span class="rank-badge">' + r.rank + '</span></td>'; }).join('') + '</tr>';
+      body += trow('与建议对外价偏差', res, function(r){ return pctSigned(r.dev); });
+      body += '<tr><td>诊断</td>' + res.map(function(r){ return '<td class="diag ' + r.diag[1] + '" style="text-align:left;white-space:normal;min-width:150px">' + r.diag[0] + '</td>'; }).join('') + '</tr>';
+      $('cmp-body').innerHTML = body;
+      function trow(label, arr, fn){
+        return '<tr><td>' + label + '</td>' + arr.map(function(r){ return '<td class="n">' + fn(r) + '</td>'; }).join('') + '</tr>';
+      }
+      /* 比价页货拉拉参考 */
+      setText('cmp-lala-single', ll.hasEst ? money(ll.single) : '无公式估算（冷藏需 App 实测）');
+      setText('cmp-lala-split', ll.hasEst ? money(ll.split) : '无公式估算（冷藏需 App 实测）');
+      setText('cmp-lala-one', ll.hasEst ? money(ll.oneOrder) : '无公式估算（冷藏需 App 实测）');
+      setText('cmp-lala-avg', st.avg===null ? '待录入' : money(st.avg));
+      setText('cmp-lala-dev', (ll.hasEst && cc.suggestTax) ? pctSigned((ll.split-cc.suggestTax)/cc.suggestTax) : '—');
+
+      /* --- 行情区间 --- */
+      var mb = '';
+      var segs = [['0–20 km',10],['20–40 km',30],['40–60 km',50],['60 km+',70]];
+      VEHICLES.forEach(function(v){
+        var p = params[v], dc = dayCosts(v);
+        mb += '<div class="card" style="margin-bottom:14px;padding:6px 16px"><h3 style="margin:10px 0 4px">' + esc(v) + '</h3>' +
+          '<table class="tbl"><tr><th>里程段（单程）</th><th class="n">完全成本测算</th><th class="n">P25</th><th class="n">P50</th><th class="n">P75</th><th class="n">真实样本数</th><th>最近校准日期</th></tr>';
+        segs.forEach(function(sg){
+          var mid = sg[1];
+          var full = ((dc.veh + dc.drv) + mid*2*p.cons/100*p.eprice + mid*2*(p.maint+p.tire) + marketAsm.toll + (marketAsm.points-1)*p.point) * marketAsm.coef * (1 + marketAsm.mgmt/100);
+          mb += '<tr><td>' + sg[0] + '</td><td class="n">' + money(full) + '</td>' +
+            '<td class="n">' + money0(Math.round(full*1.05/10)*10) + '</td>' +
+            '<td class="n"><b>' + money0(Math.round(full*1.18/10)*10) + '</b></td>' +
+            '<td class="n">' + money0(Math.round(full*1.32/10)*10) + '</td>' +
+            '<td class="n">—</td><td class="tiny">待登记</td></tr>';
+        });
+        mb += '</table></div>';
+      });
+      $('market-blocks').innerHTML = mb;
+
+      /* --- 典型线路 --- */
+      var lc2 = '';
+      LINES.forEach(function(L, idx){
+        var p = params[L.vehicle], dc = dayCosts(L.vehicle);
+        var totalKm = L.km * 2;
+        var fixed = dc.veh + dc.drv;
+        var energyMaint = totalKm * p.cons/100 * p.eprice + totalKm * (p.maint + p.tire);
+        var multiEtc = (L.points-1) * p.point + L.toll + coef.loadFee['司机帮卸'];
+        var prod = coef.period['平峰'] * coef.region[L.region] * coef.empty * coef.loadMid;
+        var full = (fixed + energyMaint + multiEtc) * prod * (1 + lineAsm.mgmt/100);
+        var mkt = full * coef.coop['月度框架'];
+        var sug = lineAsm.margin >= 100 ? 0 : full / (1 - lineAsm.margin/100);
+        lc2 += '<div class="card" style="margin-bottom:14px"><div class="veh-head"><h3 style="margin:0">' + esc(L.name) + '</h3>' +
+          '<button class="btn ghost sm" data-line="' + idx + '">带入计算器试算 →</button></div>' +
+          '<p class="small">' + esc(L.vehicle) + ' · 单程 ' + L.km + ' km · ' + L.points + ' 个点 · 平峰 / ' + esc(L.region) + ' / 月度框架 · 装载率 80% · 返程空驶</p>' +
+          '<div class="kv"><span>固定+司机 / 趟</span><b class="num">' + money(fixed) + '</b></div>' +
+          '<div class="kv"><span>能耗 + 维保轮胎</span><b class="num">' + money(energyMaint) + '</b></div>' +
+          '<div class="kv"><span>多点费 + 路桥（' + money0(L.toll) + '）+ 装卸</span><b class="num">' + money(multiEtc) + '</b></div>' +
+          '<div class="kv"><span>系数连乘</span><b class="num">× ' + prod.toFixed(4) + '</b></div>' +
+          '<div class="price-cards" style="margin-bottom:0">' +
+          '<div class="pcard floor"><div class="k">成本底线价</div><div class="v num" style="font-size:26px">' + money(full) + '</div></div>' +
+          '<div class="pcard market"><div class="k">市场参考价</div><div class="v num" style="font-size:26px">' + money(mkt) + '</div></div>' +
+          '<div class="pcard suggest"><div class="k">建议对外价</div><div class="v num" style="font-size:26px">' + money(sug) + '</div></div>' +
+          '</div></div>';
+      });
+      $('line-cards').innerHTML = lc2;
+      document.querySelectorAll('button[data-line]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var L = LINES[+btn.getAttribute('data-line')];
+          calc.vehicle = L.vehicle; calc.km = L.km; calc.points = L.points; calc.multi = true;
+          calc.pointFee = params[L.vehicle].point; calc.waitPrice = params[L.vehicle].wait;
+          calc.freeWait = 30; calc.actualWait = 30; calc.load = '司机帮卸';
+          calc.period = '平峰'; calc.region = L.region; calc.coop = '月度框架';
+          calc.loadRate = 80; calc.empty = true; calc.toll = L.toll;
+          calc.margin = lineAsm.margin; calc.mgmt = lineAsm.mgmt;
+          syncCalcForm(); update(); showTab('calc');
+          window.scrollTo({top:0, behavior:'smooth'});
+        });
+      });
+    }
+    </script>
+
+    <script>
+    'use strict';
+    /* ================= 计算器表单同步与绑定 ================= */
+    function syncCalcForm(){
+      $('c-vehicle').value = calc.vehicle; $('c-km').value = calc.km; $('c-points').value = calc.points;
+      $('c-multi').value = calc.multi ? '1' : '0'; $('c-pointfee').value = calc.pointFee;
+      $('c-freewait').value = calc.freeWait; $('c-actualwait').value = calc.actualWait;
+      $('c-waitprice').value = calc.waitPrice; $('c-load').value = calc.load;
+      $('c-period').value = calc.period; $('c-region').value = calc.region; $('c-coop').value = calc.coop;
+      $('c-loadrate').value = calc.loadRate; $('c-toll').value = calc.toll; $('c-margin').value = calc.margin;
+      $('c-vat').value = calc.vat; $('c-taxmode').value = calc.taxIncl ? '1' : '0';
+      $('c-monthtrips').value = calc.monthlyTrips; $('c-tripsday').value = calc.tripsPerDay;
+      $('c-mgmt').value = calc.mgmt; $('c-empty').checked = calc.empty;
+    }
+    function bindCalc(){
+      var vsel = $('c-vehicle');
+      VEHICLES.forEach(function(v){ var o = document.createElement('option'); o.textContent = v; vsel.appendChild(o); });
+      vsel.addEventListener('change', function(){
+        calc.vehicle = vsel.value;
+        calc.pointFee = params[calc.vehicle].point;
+        calc.waitPrice = params[calc.vehicle].wait;
+        $('c-pointfee').value = calc.pointFee; $('c-waitprice').value = calc.waitPrice;
+        update();
+      });
+      var numBind = [['c-km','km'],['c-points','points'],['c-pointfee','pointFee'],['c-freewait','freeWait'],
+        ['c-actualwait','actualWait'],['c-waitprice','waitPrice'],['c-loadrate','loadRate'],['c-toll','toll'],
+        ['c-margin','margin'],['c-vat','vat'],['c-monthtrips','monthlyTrips'],['c-tripsday','tripsPerDay'],['c-mgmt','mgmt']];
+      numBind.forEach(function(pair){
+        $(pair[0]).addEventListener('input', function(){ calc[pair[1]] = num(this.value, 0); update(); });
+      });
+      $('c-multi').addEventListener('change', function(){ calc.multi = this.value === '1'; update(); });
+      $('c-load').addEventListener('change', function(){ calc.load = this.value; update(); });
+      $('c-period').addEventListener('change', function(){ calc.period = this.value; update(); });
+      $('c-region').addEventListener('change', function(){ calc.region = this.value; update(); });
+      $('c-coop').addEventListener('change', function(){ calc.coop = this.value; update(); });
+      $('c-taxmode').addEventListener('change', function(){ calc.taxIncl = this.value === '1'; update(); });
+      $('c-empty').addEventListener('change', function(){ calc.empty = this.checked; update(); });
+      /* 系数表 */
+      var kBind = [['k-p0',function(v){coef.period['平峰']=v;}],['k-p1',function(v){coef.period['早高峰']=v;}],
+        ['k-p2',function(v){coef.period['夜间']=v;}],['k-r0',function(v){coef.region['五环内']=v;}],
+        ['k-r1',function(v){coef.region['五环-六环']=v;}],['k-r2',function(v){coef.region['六环外']=v;}],
+        ['k-c0',function(v){coef.coop['临时单']=v;}],['k-c1',function(v){coef.coop['月度框架']=v;}],
+        ['k-c2',function(v){coef.coop['年度合同']=v;}],['k-empty',function(v){coef.empty=v;}],
+        ['k-l0',function(v){coef.loadLow=v;}],['k-l1',function(v){coef.loadMid=v;}],['k-l2',function(v){coef.loadHigh=v;}],
+        ['k-f1',function(v){coef.loadFee['司机帮卸']=v;}],['k-f2',function(v){coef.loadFee['自带装卸工']=v;}]];
+      kBind.forEach(function(pair){
+        $(pair[0]).addEventListener('input', function(){ pair[1](num(this.value, 0)); update(); });
+      });
+      $('k-p0').value = coef.period['平峰']; $('k-p1').value = coef.period['早高峰']; $('k-p2').value = coef.period['夜间'];
+      $('k-r0').value = coef.region['五环内']; $('k-r1').value = coef.region['五环-六环']; $('k-r2').value = coef.region['六环外'];
+      $('k-c0').value = coef.coop['临时单']; $('k-c1').value = coef.coop['月度框架']; $('k-c2').value = coef.coop['年度合同'];
+      $('k-empty').value = coef.empty; $('k-l0').value = coef.loadLow; $('k-l1').value = coef.loadMid; $('k-l2').value = coef.loadHigh;
+      $('k-f1').value = coef.loadFee['司机帮卸']; $('k-f2').value = coef.loadFee['自带装卸工'];
+      /* 其他模块的全局输入 */
+      $('p-days').value = days;
+      $('p-days').addEventListener('input', function(){ days = Math.max(1, num(this.value, 26)); update(); });
+      $('l-ex1').value = lalaExtras.handling; $('l-ex2').value = lalaExtras.toll; $('l-ex3').value = lalaExtras.surge;
+      $('l-ex1').addEventListener('input', function(){ lalaExtras.handling = num(this.value,0); update(); });
+      $('l-ex2').addEventListener('input', function(){ lalaExtras.toll = num(this.value,0); update(); });
+      $('l-ex3').addEventListener('input', function(){ lalaExtras.surge = num(this.value,0); update(); });
+      $('m-coef').value = marketAsm.coef; $('m-mgmt').value = marketAsm.mgmt;
+      $('m-toll').value = marketAsm.toll; $('m-points').value = marketAsm.points;
+      $('m-coef').addEventListener('input', function(){ marketAsm.coef = num(this.value,0); update(); });
+      $('m-mgmt').addEventListener('input', function(){ marketAsm.mgmt = num(this.value,0); update(); });
+      $('m-toll').addEventListener('input', function(){ marketAsm.toll = num(this.value,0); update(); });
+      $('m-points').addEventListener('input', function(){ marketAsm.points = num(this.value,0); update(); });
+      $('ln-margin').value = lineAsm.margin; $('ln-mgmt').value = lineAsm.mgmt;
+      $('ln-margin').addEventListener('input', function(){ lineAsm.margin = num(this.value,0); update(); });
+      $('ln-mgmt').addEventListener('input', function(){ lineAsm.mgmt = num(this.value,0); update(); });
+      $('sample-add').addEventListener('click', function(){
+        samples.push({dt:'', from:'', to:'', veh:'中货车', price:NaN, extra:0});
+        renderSamples(); update();
+      });
+    }
+
+    /* ================= 标签切换 ================= */
+    function showTab(name){
+      document.querySelectorAll('.tabs button').forEach(function(b){
+        b.setAttribute('aria-selected', b.getAttribute('data-tab') === name ? 'true' : 'false');
+      });
+      ['model','import','calc','params','lala','compare','market','lines'].forEach(function(t){
+        $('tab-' + t).hidden = t !== name;
+      });
+    }
+    document.querySelectorAll('.tabs button').forEach(function(b){
+      b.addEventListener('click', function(){ showTab(b.getAttribute('data-tab')); });
+    });
+    document.querySelectorAll('[data-goto]').forEach(function(b){
+      b.addEventListener('click', function(){ showTab(b.getAttribute('data-goto')); window.scrollTo({top:0, behavior:'smooth'}); });
+    });
+
+    /* 桌面宽屏时计算器两栏，窄屏自动单列 */
+    function fitCalcLayout(){
+      var el = $('calc-layout');
+      el.style.gridTemplateColumns = window.innerWidth > 900 ? '5fr 6fr' : '1fr';
+    }
+    window.addEventListener('resize', fitCalcLayout);
+
+    /* ================= 初始化 ================= */
+    renderParams(); renderLalaParams(); renderCarriers(); renderSamples();
+    bindCalc(); syncCalcForm(); fitCalcLayout(); update();
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+    'use strict';
+    /* ================= 导入数据 · 生成推荐价格 ================= */
+    var importRows = []; /* {raw fields..., notes:[], error:null|str, result:null|{...}, dev, devPct, diag} */
+
+    var ALIASES = {
+      name:['线路名称','线路','名称','线路名','line','linename','name','route'],
+      from:['起点','出发地','仓库','始发地','from','start','origin'],
+      to:['终点','目的地','到货地','to','end','destination'],
+      vehicle:['车型','车辆类型','车型名称','vehicle','cartype'],
+      km:['单程里程km','单程里程','里程km','里程','单程距离','距离','km','distance','mileage'],
+      points:['配送点位数','配送点数','点位数','点位','门店数','网点数','points','stops'],
+      period:['时段','period'],
+      region:['区域','region','area'],
+      coop:['合作类型','合作方式','合同类型','coop','cooperation'],
+      loadRate:['装载率','装载率%','loadrate','load'],
+      empty:['返程空驶','是否空驶','空驶','empty'],
+      wait:['实际等待分钟','实际等待','等待分钟','等待时间','等待','wait'],
+      toll:['路桥停车','路桥停车费','路桥费','过路费','停车费','路桥','toll'],
+      existing:['现有报价','实际成交价','成交价','现有价','现价','报价','existing','currentprice'],
+      monthlyTrips:['月趟次','月趟数','monthlytrips','trips']
+    };
+    function normHeader(h){ return String(h||'').trim().toLowerCase().replace(/[\s　（）()【】%]/g,''); }
+    var HEADER_MAP = {};
+    Object.keys(ALIASES).forEach(function(k){ ALIASES[k].forEach(function(a){ HEADER_MAP[normHeader(a)] = k; }); });
+
+    function impMsg(html, isErr){
+      $('imp-msg').innerHTML = html ? '<div class="' + (isErr ? 'imp-err' : 'imp-ok') + '">' + html + '</div>' : '';
+    }
+    /* 简易分隔解析：支持制表符或逗号，处理双引号包裹 */
+    function parseDelimited(text){
+      var lines = String(text||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n').filter(function(l){ return l.trim() !== ''; });
+      return lines.map(function(line){
+        var delim = line.indexOf('\t') >= 0 ? '\t' : ',';
+        var out = [], cur = '', inQ = false;
+        for(var i=0;i<line.length;i++){
+          var ch = line[i];
+          if(inQ){ if(ch === '"'){ if(line[i+1] === '"'){ cur += '"'; i++; } else inQ = false; } else cur += ch; }
+          else if(ch === '"') inQ = true;
+          else if(ch === delim){ out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim()); return out;
+      });
+    }
+    function rowsToImport(grid, source){
+      if(!grid || grid.length < 2){ impMsg('没有可解析的数据：至少需要 1 行表头 + 1 行数据。', true); return; }
+      var headers = grid[0].map(function(h){ return HEADER_MAP[normHeader(h)] || null; });
+      if(headers.indexOf('vehicle') < 0 || headers.indexOf('km') < 0 || headers.indexOf('points') < 0){
+        impMsg('表头识别失败：必须包含「车型」「单程里程km」「配送点位数」三列（中英文别名均可）。已识别表头：' + esc(grid[0].join(' / ')), true); return;
+      }
+      var rows = [];
+      for(var r=1;r<grid.length;r++){
+        var cells = grid[r]; if(cells.every(function(c){ return c === ''; })) continue;
+        var o = {};
+        headers.forEach(function(key, ci){ if(key) o[key] = cells[ci] !== undefined ? String(cells[ci]).trim() : ''; });
+        rows.push(normalizeRow(o));
+      }
+      importRows = rows;
+      recalcImport();
+      var ok = rows.filter(function(x){ return !x.error; }).length;
+      impMsg('已从' + esc(source) + '导入 ' + rows.length + ' 行：成功 ' + ok + ' 行、失败 ' + (rows.length-ok) + ' 行（失败行已在表中标红，不影响其他行计价）。', ok === 0);
+    }
+    function normalizeRow(o){
+      var notes = [], row = {};
+      row.name = o.name || ((o.from || o.to) ? ((o.from||'—') + ' → ' + (o.to||'—')) : '');
+      row.from = o.from || ''; row.to = o.to || '';
+      row.vehicleRaw = o.vehicle || ''; row.vehicle = row.vehicleRaw;
+      row.kmRaw = o.km; row.pointsRaw = o.points;
+      row.km = parseFloat(o.km); row.points = parseFloat(o.points);
+      row.period = ['平峰','早高峰','夜间'].indexOf(o.period) >= 0 ? o.period : '平峰';
+      if(!o.period) notes.push('时段默认平峰'); else if(row.period !== o.period) notes.push('时段「' + o.period + '」未识别，按平峰');
+      row.region = ['五环内','五环-六环','六环外'].indexOf(o.region) >= 0 ? o.region : '五环-六环';
+      if(!o.region) notes.push('区域默认五环-六环'); else if(row.region !== o.region) notes.push('区域「' + o.region + '」未识别，按五环-六环');
+      row.coop = ['临时单','月度框架','年度合同'].indexOf(o.coop) >= 0 ? o.coop : '月度框架';
+      if(!o.coop) notes.push('合作默认月度框架'); else if(row.coop !== o.coop) notes.push('合作类型「' + o.coop + '」未识别，按月度框架');
+      var lr = parseFloat(o.loadRate); row.loadRate = isFinite(lr) ? lr : 80;
+      if(!isFinite(lr)) notes.push('装载率默认80%');
+      var e = String(o.empty||'').trim();
+      row.empty = (e === '否' || e.toLowerCase() === 'no' || e === '0' || e === '共配') ? false : true;
+      if(!e) notes.push('返程空驶默认「是」');
+      var w = parseFloat(o.wait);
+      if(isFinite(w)){ row.wait = w; } else { row.wait = isFinite(row.points) ? Math.round(row.points * 10) : 0; notes.push('等待按点位×10估算(' + row.wait + '分钟)'); }
+      var tl = parseFloat(o.toll); row.toll = isFinite(tl) ? tl : 0; if(!isFinite(tl)) notes.push('路桥默认0');
+      var ex = parseFloat(o.existing); row.existing = isFinite(ex) ? ex : null;
+      var mt = parseFloat(o.monthlyTrips); row.monthlyTrips = isFinite(mt) && mt > 0 ? mt : 22; if(!isFinite(mt)) notes.push('月趟次默认22');
+      row.notes = notes;
+      /* 校验 */
+      var errs = [];
+      if(!row.name) errs.push('缺线路名称/起点/终点');
+      if(VEHICLES.indexOf(row.vehicle) < 0) errs.push('车型「' + (row.vehicleRaw||'空') + '」不在5车型清单内');
+      if(!isFinite(row.km) || row.km <= 0) errs.push('单程里程非数字或≤0');
+      if(!isFinite(row.points) || row.points < 1) errs.push('配送点位数非数字或<1');
+      row.error = errs.length ? errs.join('；') : null;
+      row.result = null; row.dev = null; row.devPct = null; row.diag = null; row.diagCls = '';
+      return row;
+    }
+    function recalcImport(){
+      importRows.forEach(function(row){
+        if(row.error){ row.result = null; return; }
+        var p = params[row.vehicle];
+        row.result = computeFor({vehicle:row.vehicle, km:row.km, points:row.points, pointFee:p.point, waitPrice:p.wait,
+          freeWait:30, actualWait:row.wait, load:'司机帮卸', period:row.period, region:row.region, coop:row.coop,
+          loadRate:row.loadRate, empty:row.empty, toll:row.toll, margin:15, mgmt:10, monthlyTrips:row.monthlyTrips, tripsPerDay:1});
+        if(row.existing !== null && row.result.suggest > 0){
+          row.dev = row.existing - row.result.suggest;
+          row.devPct = row.dev / row.result.suggest;
+          if(row.existing < row.result.floor){ row.diag = '亏损风险'; row.diagCls = 'loss'; }
+          else if(row.devPct < -0.10){ row.diag = '偏低（低于建议价10%以上）'; row.diagCls = 'low'; }
+          else if(row.devPct <= 0.10){ row.diag = '合理区间'; row.diagCls = 'ok'; }
+          else if(row.devPct <= 0.25){ row.diag = '偏高'; row.diagCls = 'high'; }
+          else { row.diag = '明显偏高'; row.diagCls = 'vhigh'; }
+        } else { row.dev = null; row.devPct = null; row.diag = row.existing === null ? '无现有报价' : '—'; row.diagCls = 'ok'; }
+      });
+      renderImport();
+    }
+    function renderImport(){
+      var body = $('imp-body'), sum = $('imp-summary');
+      if(importRows.length === 0){
+        body.innerHTML = '<tr><td colspan="15" class="small">暂无数据</td></tr>';
+        sum.innerHTML = '<p class="small" style="margin:0">暂无导入数据。先上传文件、粘贴数据，或点上方「载入示例数据」立刻看效果。</p>';
+        return;
+      }
+      var html = '';
+      importRows.forEach(function(row, i){
+        if(row.error){
+          html += '<tr class="row-err"><td>' + (i+1) + '</td><td>' + esc(row.name||'（无名称）') + '</td><td>' + esc(row.vehicleRaw||'') + '</td>' +
+            '<td class="n">' + esc(String(row.kmRaw||'')) + ' / ' + esc(String(row.pointsRaw||'')) + '</td><td colspan="10">⚠ 校验失败，已跳过计价：' + esc(row.error) + '</td><td>—</td></tr>';
+          return;
+        }
+        var r = row.result;
+        html += '<tr><td>' + (i+1) + '</td><td><b>' + esc(row.name) + '</b></td><td>' + esc(row.vehicle) + '</td>' +
+          '<td class="n">' + plain(row.km,1) + ' km / ' + row.points + ' 点</td>' +
+          '<td class="small">' + esc(row.period) + ' · ' + esc(row.region) + ' · ' + esc(row.coop) + '<br>装载' + row.loadRate + '% · ' + (row.empty?'返程空驶':'返程共配') + ' · 等待' + row.wait + '分</td>' +
+          '<td class="n">' + (row.existing===null?'—':money(row.existing)) + '</td>' +
+          '<td class="n">' + money(r.floor) + '</td><td class="n">' + money(r.market) + '</td>' +
+          '<td class="n"><b class="outval">' + money(r.suggest) + '</b></td>' +
+          '<td class="n">' + money(r.perPoint) + ' / ' + money(r.perKm) + '</td>' +
+          '<td class="n">' + money(r.monthSuggest) + '</td>' +
+          '<td class="n">' + (row.dev===null?'—':((row.dev>=0?'+':'−') + plain(Math.abs(row.dev),2) + '<br>' + pctSigned(row.devPct))) + '</td>' +
+          '<td><span class="diag-chip ' + row.diagCls + '">' + esc(row.diag) + '</span></td>' +
+          '<td class="tiny">' + esc(row.notes.join('；') || '—') + '</td>' +
+          '<td><button class="btn ghost sm" data-imp-line="' + i + '">带入计算器</button></td></tr>';
+      });
+      body.innerHTML = html;
+      body.querySelectorAll('button[data-imp-line]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var row = importRows[+btn.getAttribute('data-imp-line')]; if(!row || row.error) return;
+          calc.vehicle = row.vehicle; calc.km = row.km; calc.points = row.points; calc.multi = true;
+          calc.pointFee = params[row.vehicle].point; calc.waitPrice = params[row.vehicle].wait;
+          calc.freeWait = 30; calc.actualWait = row.wait; calc.load = '司机帮卸';
+          calc.period = row.period; calc.region = row.region; calc.coop = row.coop;
+          calc.loadRate = row.loadRate; calc.empty = row.empty; calc.toll = row.toll;
+          calc.margin = 15; calc.mgmt = 10; calc.monthlyTrips = row.monthlyTrips; calc.tripsPerDay = 1;
+          syncCalcForm(); update(); showTab('calc'); window.scrollTo({top:0, behavior:'smooth'});
+        });
+      });
+      /* 汇总 */
+      var okRows = importRows.filter(function(x){ return !x.error; });
+      var failN = importRows.length - okRows.length;
+      var avgSug = okRows.length ? okRows.reduce(function(a,x){ return a + x.result.suggest; },0)/okRows.length : 0;
+      var withEx = okRows.filter(function(x){ return x.existing !== null; });
+      var sumEx = withEx.reduce(function(a,x){ return a + x.existing; },0);
+      var sumSug = withEx.reduce(function(a,x){ return a + x.result.suggest; },0);
+      var highN = withEx.filter(function(x){ return x.diagCls === 'high' || x.diagCls === 'vhigh'; }).length;
+      var highPct = withEx.length ? (highN/withEx.length*100).toFixed(1) + '%' : '—';
+      var groups = {};
+      okRows.forEach(function(x){ (groups[x.vehicle] = groups[x.vehicle] || []).push(x.result.suggest); });
+      var groupTxt = Object.keys(groups).map(function(v){
+        var arr = groups[v]; return v + '：均价 ' + money(arr.reduce(function(a,b){return a+b;},0)/arr.length) + '（' + arr.length + ' 条）';
+      }).join('；') || '—';
+      sum.innerHTML = '<div class="stat-grid">' +
+        '<div class="stat"><div class="k">成功 / 失败行数</div><div class="v num">' + okRows.length + ' / ' + failN + '</div></div>' +
+        '<div class="stat"><div class="k">建议推荐价均值（成功行）</div><div class="v num">' + (okRows.length? money(avgSug) : '—') + '</div></div>' +
+        '<div class="stat"><div class="k">现有报价总计 vs 推荐价总计（有报价行）</div><div class="v num" style="font-size:16px">' + (withEx.length? money(sumEx) + ' vs ' + money(sumSug) + '<br>差额 ' + (sumEx-sumSug>=0?'+':'−') + plain(Math.abs(sumEx-sumSug),2) : '—') + '</div></div>' +
+        '<div class="stat"><div class="k">偏高线路占比（偏高+明显偏高 / 有报价行）</div><div class="v num">' + highPct + '</div></div></div>' +
+        '<p class="small" style="margin:0">按车型分组均价：' + esc(groupTxt) + '</p>';
+    }
+    function downloadBlob(content, filename, type){
+      var blob = new Blob([content], {type: type || 'text/csv;charset=utf-8'});
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    }
+    function csvCell(v){ var s = String(v===null||v===undefined?'':v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+
+    /* 模板下载：表头 + 3 行示例（与典型线路一致） */
+    $('imp-template').addEventListener('click', function(){
+      var head = ['线路名称','起点','终点','车型','单程里程km','配送点位数','时段','区域','合作类型','装载率%','返程空驶','实际等待分钟','路桥停车','现有报价','月趟次'];
+      var rows = [
+        ['大兴仓→五环内商圈','大兴仓','五环内商圈','新能源4.2厢式',25,8,'平峰','五环内','月度框架',80,'是',30,15,'',22],
+        ['通州仓→朝阳门店群','通州仓','朝阳门店群','新能源4.2厢式',35,6,'平峰','五环-六环','月度框架',80,'是',50,20,'',22],
+        ['房山仓→郊区门店','房山仓','郊区门店','燃油4.2厢式',55,4,'平峰','六环外','月度框架',80,'是',30,30,'',22]
+      ];
+      var csv = '﻿' + [head].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+      downloadBlob(csv, '门店配送导入模板.csv');
+    });
+    /* 示例数据：5 行，含 1 条明显偏高、1 条低于底线 */
+    $('imp-demo').addEventListener('click', function(){
+      var demo = [
+        {name:'大兴仓→五环内商圈', from:'大兴仓', to:'五环内商圈', vehicle:'新能源4.2厢式', km:'25', points:'8', period:'平峰', region:'五环内', coop:'月度框架', loadRate:'80', empty:'是', wait:'30', toll:'15', existing:'1250', monthlyTrips:'22'},
+        {name:'通州仓→朝阳门店群', from:'通州仓', to:'朝阳门店群', vehicle:'新能源4.2厢式', km:'35', points:'6', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:'80', empty:'是', wait:'50', toll:'20', existing:'1100', monthlyTrips:'22'},
+        {name:'房山仓→郊区门店', from:'房山仓', to:'郊区门店', vehicle:'燃油4.2厢式', km:'55', points:'4', period:'平峰', region:'六环外', coop:'月度框架', loadRate:'80', empty:'是', wait:'30', toll:'30', existing:'1900', monthlyTrips:'22'},
+        {name:'顺义仓→五环内门店群', from:'顺义仓', to:'五环内门店群', vehicle:'新能源微面', km:'18', points:'5', period:'平峰', region:'五环内', coop:'月度框架', loadRate:'80', empty:'是', wait:'40', toll:'10', existing:'600', monthlyTrips:'22'},
+        {name:'亦庄仓→大兴门店群', from:'亦庄仓', to:'大兴门店群', vehicle:'新能源4.2厢式', km:'30', points:'7', period:'早高峰', region:'五环-六环', coop:'月度框架', loadRate:'80', empty:'是', wait:'', toll:'20', existing:'', monthlyTrips:'22'}
+      ];
+      importRows = demo.map(normalizeRow); recalcImport();
+      impMsg('已载入示例数据 5 行：含 1 条明显偏高（房山线路现有报价 ¥1,900）、1 条低于底线（顺义线路现有报价 ¥600），第 5 行未填等待与现有报价，已按默认值估算并在备注注明。', false);
+    });
+    $('imp-parse-paste').addEventListener('click', function(){
+      var t = $('imp-paste').value;
+      if(!t.trim()){ impMsg('文本框是空的：先从 Excel 复制含表头的数据再粘贴。', true); return; }
+      rowsToImport(parseDelimited(t), '粘贴内容');
+    });
+    $('imp-clear-paste').addEventListener('click', function(){ $('imp-paste').value = ''; });
+    $('imp-recalc').addEventListener('click', function(){
+      if(!importRows.length){ impMsg('暂无导入数据可重算。', true); return; }
+      recalcImport(); impMsg('已按当前成本参数库与系数表重新测算 ' + importRows.length + ' 行。', false);
+    });
+    $('imp-clear').addEventListener('click', function(){ importRows = []; renderImport(); impMsg('', false); });
+    $('imp-export').addEventListener('click', function(){
+      if(!importRows.length){ impMsg('暂无结果可导出：先导入或载入示例数据。', true); return; }
+      var head = ['线路名称','起点','终点','车型','单程里程km','配送点位数','时段','区域','合作类型','装载率%','返程空驶','实际等待分钟','路桥停车','月趟次','现有报价','成本底线价','市场参考价','建议推荐价','每点均价','每公里价','包月推荐价','偏差额','偏差%','诊断','备注/错误'];
+      var lines = [head.map(csvCell).join(',')];
+      importRows.forEach(function(row){
+        var base = [row.name, row.from, row.to, row.error ? row.vehicleRaw : row.vehicle, isFinite(row.km)?row.km:row.kmRaw, isFinite(row.points)?row.points:row.pointsRaw,
+          row.period, row.region, row.coop, row.loadRate, row.empty?'是':'否', row.wait, row.toll, row.monthlyTrips, row.existing===null?'':row.existing.toFixed(2)];
+        if(row.error){ lines.push(base.concat(['','','','','','','','','', '校验失败：' + row.error]).map(csvCell).join(',')); }
+        else { var r = row.result; lines.push(base.concat([r.floor.toFixed(2), r.market.toFixed(2), r.suggest.toFixed(2), r.perPoint.toFixed(2), r.perKm.toFixed(2), r.monthSuggest.toFixed(2),
+          row.dev===null?'':row.dev.toFixed(2), row.devPct===null?'':(row.devPct*100).toFixed(1)+'%', row.diag, row.notes.join('；')]).map(csvCell).join(',')); }
+      });
+      var d = new Date(); var ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      downloadBlob('﻿' + lines.join('\r\n'), '北京门店配送推荐价格_' + ds + '.csv');
+      impMsg('已导出 CSV：北京门店配送推荐价格_' + ds + '.csv（含原始字段、三档推荐价、偏差与诊断）。', false);
+    });
+    /* 文件上传 */
+    function handleFile(file){
+      if(!file) return;
+      $('imp-file-name').textContent = '已选择：' + file.name;
+      var lower = file.name.toLowerCase();
+      if(lower.endsWith('.csv')){
+        var rd = new FileReader();
+        rd.onload = function(){ rowsToImport(parseDelimited(String(rd.result||'')), '文件 ' + file.name); };
+        rd.onerror = function(){ impMsg('CSV 文件读取失败，请重试或改用粘贴导入。', true); };
+        rd.readAsText(file, 'UTF-8');
+      } else if(lower.endsWith('.xlsx') || lower.endsWith('.xls')){
+        if(typeof XLSX === 'undefined'){
+          impMsg('Excel 解析库（SheetJS）加载失败，无法解析 ' + esc(file.name) + '。请检查网络后刷新重试，或把文件另存为 CSV 后上传，也可以从 Excel 复制后用「粘贴导入」。', true); return;
+        }
+        var rd2 = new FileReader();
+        rd2.onload = function(){
+          try {
+            var wb = XLSX.read(new Uint8Array(rd2.result), {type:'array'});
+            var ws = wb.Sheets[wb.SheetNames[0]];
+            var grid = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''}).map(function(r){ return r.map(function(c){ return c === null || c === undefined ? '' : String(c).trim(); }); });
+            rowsToImport(grid, '文件 ' + file.name);
+          } catch(e){ impMsg('Excel 文件解析失败（' + esc(e.message || e) + '），请改用 CSV 或粘贴导入。', true); }
+        };
+        rd2.onerror = function(){ impMsg('Excel 文件读取失败，请改用 CSV 或粘贴导入。', true); };
+        rd2.readAsArrayBuffer(file);
+      } else {
+        impMsg('只支持 .csv / .xlsx / .xls 文件，当前文件：' + esc(file.name), true);
+      }
+    }
+    $('imp-file').addEventListener('change', function(){ handleFile(this.files && this.files[0]); this.value = ''; });
+    var drop = $('imp-drop');
+    ['dragover','dragenter'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('drag'); }); });
+    ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('drag'); }); });
+    drop.addEventListener('drop', function(e){ var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; handleFile(f); });
+    renderImport();
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+    'use strict';
+    /* ================= 半自动询价：手机 App 询价 + 粘贴解析 + 入库 ================= */
+    (function(){
+      function $(id){ return document.getElementById(id); }
+      function num(v, d){ var n = parseFloat(v); return isFinite(n) ? n : (d||0); }
+      function money(x){ if(x===null||x===undefined||!isFinite(x)) return '—'; return '¥' + x.toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+      function nowLocal(){
+        var d = new Date(); function p(n){ return String(n).padStart(2,'0'); }
+        return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      function toast(msg){
+        var t = $('sa-toast'); if(!t) return;
+        t.textContent = msg; t.classList.add('show');
+        clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+      }
+      function boxMsg(el, msg, isErr){
+        if(!el) return;
+        el.innerHTML = '';
+        if(!msg) return;
+        var d = document.createElement('div'); d.className = isErr ? 'imp-err' : 'imp-ok'; d.textContent = msg;
+        el.appendChild(d);
+      }
+      /* ---------- 第1步：询价单 ---------- */
+      function mappedVeh(){ try { return (typeof LALA_MAP !== 'undefined' && LALA_MAP[calc.vehicle]) || '无标准对应（冷藏，请在 App 内咨询企业/专项服务）'; } catch(e){ return '—'; } }
+      function buildInquiry(){
+        var from = ($('sa-from').value || '').trim() || '（请填写仓库名）';
+        var to = ($('sa-to').value || '').trim() || '（请填写门店/门店群名）';
+        var lines = [
+          '【货拉拉询价单 · 北京门店配送】',
+          '起点：' + from,
+          '终点：' + to,
+          '车型：' + calc.vehicle + '（货拉拉对应：' + mappedVeh() + '）',
+          '单程里程：' + calc.km + ' km',
+          '配送点数：' + calc.points + ' 个点',
+          '时段：' + calc.period,
+          '区域：' + calc.region,
+          '装载率：' + calc.loadRate + '%',
+          '合作口径参考：整车包趟询价，请在货拉拉 App 选好起终点和车型后查看预估价',
+          '询价后：把货拉拉报价页文字复制回本工具「货拉拉比价 → 半自动询价 → 第2步」粘贴解析入库'
+        ];
+        return lines.join('\n');
+      }
+      function refreshSemi(){
+        var sc = $('sa-scene'); if(!sc) return;
+        sc.textContent = calc.vehicle + ' · ' + calc.km + ' km · ' + calc.points + ' 点 · ' + calc.period + ' · ' + calc.region + ' · 装载率 ' + calc.loadRate + '%';
+        var pv = $('sa-inquiry-preview'); if(pv) pv.value = buildInquiry();
+      }
+      $('sa-from').addEventListener('input', refreshSemi);
+      $('sa-to').addEventListener('input', refreshSemi);
+      $('sa-copy').addEventListener('click', function(){
+        refreshSemi();
+        var text = buildInquiry();
+        var msgEl = $('sa-copy-msg');
+        function done(ok){
+          if(msgEl) msgEl.textContent = ok ? '✓ 已复制，去货拉拉里照着选车型、填起终点即可' : '复制失败，请长按/全选上方预览文本手动复制';
+          if(ok) toast('询价单已复制到剪贴板');
+        }
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ fallback(); });
+        } else fallback();
+        function fallback(){
+          var pv = $('sa-inquiry-preview'); pv.focus(); pv.select();
+          try { done(document.execCommand('copy')); } catch(e){ done(false); }
+        }
+      });
+      /* 计算器变化时同步询价单：包装 update + 兜底监听 */
+      try {
+        var _upd = update;
+        update = function(){ _upd(); refreshSemi(); };
+      } catch(e){}
+      document.querySelectorAll('#tab-calc input, #tab-calc select').forEach(function(el){
+        el.addEventListener('input', function(){ setTimeout(refreshSemi, 0); });
+        el.addEventListener('change', function(){ setTimeout(refreshSemi, 0); });
+      });
+      refreshSemi();
+
+      /* ---------- 第1步：官网二维码（指向 www.huolala.cn，库不可用时降级为按钮） ---------- */
+      (function initQR(){
+        var box = $('sa-qr'); if(!box) return;
+        function degrade(){
+          box.style.display = 'none';
+          var fb = $('sa-qr-fallback'); if(fb) fb.hidden = false;
+        }
+        try {
+          if(window.QRCode){
+            new QRCode(box, { text: 'https://www.huolala.cn/', width: 148, height: 148, correctLevel: QRCode.CorrectLevel.M });
+            if(!box.querySelector('img,canvas,table')) degrade();
+          } else degrade();
+        } catch(e){ degrade(); }
+      })();
+
+      /* ---------- 第2步：解析 ---------- */
+      var DEMO = '货拉拉 中货车 通州仓→朝阳门店群 全程35公里 预估费用285元 其中高速费20元 搬运费0元';
+      $('sa-demo').addEventListener('click', function(){
+        $('sa-paste').value = DEMO;
+        boxMsg($('sa-parse-msg'), '已填入示例报价，点「自动解析」查看提取结果。', false);
+        $('sa-preview-wrap').hidden = true;
+      });
+      $('sa-clear-paste').addEventListener('click', function(){
+        $('sa-paste').value = ''; $('sa-preview-wrap').hidden = true; boxMsg($('sa-parse-msg'), '', false);
+      });
+      function findFee(text, keys){
+        for(var i=0;i<keys.length;i++){
+          var re = new RegExp(keys[i] + '[^0-9\\-]{0,6}(\\d+(?:\\.\\d+)?)\\s*元?');
+          var m = text.match(re);
+          if(m) return parseFloat(m[1]);
+          var re2 = new RegExp(keys[i] + '[^0-9\\-]{0,6}[¥￥]\\s*(\\d+(?:\\.\\d+)?)');
+          var m2 = text.match(re2);
+          if(m2) return parseFloat(m2[1]);
+        }
+        return null;
+      }
+      function parseLalaText(raw){
+        var text = String(raw || '').replace(/\s+/g, ' ').trim();
+        var r = {guess:false};
+        /* 总价：优先关键词金额 */
+        var totalKeys = ['总价','预估费用','预估价','预估金额','应付金额','应付','实付金额','实付','需支付','合计金额','合计','订单金额','费用总计'];
+        var total = null;
+        for(var i=0;i<totalKeys.length;i++){
+          var v = findFee(text, [totalKeys[i]]);
+          if(v !== null){ total = v; break; }
+        }
+        if(total !== null){ r.price = total; r.srcPrice = 'auto'; }
+        else {
+          var amounts = [];
+          var reA = /[¥￥]\s*(\d+(?:\.\d+)?)/g, mm;
+          while((mm = reA.exec(text)) !== null) amounts.push(parseFloat(mm[1]));
+          var reB = /(\d+(?:\.\d+)?)\s*元/g;
+          while((mm = reB.exec(text)) !== null) amounts.push(parseFloat(mm[1]));
+          if(amounts.length){ r.price = Math.max.apply(null, amounts); r.srcPrice = 'guess'; r.guess = true; }
+          else { r.price = null; r.srcPrice = 'miss'; }
+        }
+        /* 车型 */
+        var veh = null;
+        if(/6\.8/.test(text)) veh = '6.8米大货车';
+        else if(/中面包/.test(text)) veh = '中面包车';
+        else if(/小面包/.test(text)) veh = '小面包车';
+        else if(/中货/.test(text)) veh = '中货车';
+        else if(/小货/.test(text)) veh = '小货车';
+        else if(/4\.2/.test(text)) veh = '中货车';
+        else if(/面包/.test(text)) veh = '小面包车';
+        if(veh){ r.veh = veh; r.srcVeh = 'auto'; }
+        else { r.veh = mappedVeh().indexOf('无标准') === 0 ? '中货车' : mappedVeh(); r.srcVeh = 'miss'; }
+        /* 里程 */
+        var kmM = text.match(/(?:全程|总里程|里程|距离)[^0-9]{0,4}(\d+(?:\.\d+)?)\s*(?:公里|km|KM|千米)/) || text.match(/(\d+(?:\.\d+)?)\s*(?:公里|km|KM|千米)/);
+        if(kmM){ r.km = parseFloat(kmM[1]); r.srcKm = 'auto'; } else { r.km = null; r.srcKm = 'miss'; }
+        /* 起终点 */
+        var from = null, to = null;
+        var fm = text.match(/起点\s*[:：]?\s*([^\s，,。；;→]{2,20})/);
+        var tm = text.match(/(?:终点|目的地)\s*[:：]?\s*([^\s，,。；;]{2,20})/);
+        if(fm) from = fm[1];
+        if(tm) to = tm[1];
+        if(!from || !to){
+          var am = text.match(/([^\s，,。；;：:]{2,20}?)\s*(?:→|->|—|–)\s*([^\s，,。；;]{2,20})/);
+          if(am){ if(!from) from = am[1]; if(!to) to = am[2]; }
+        }
+        if(!from || !to){
+          var dm = text.match(/([^\s，,。；;：:]{2,16}?)到([^\s，,。；;：:]{2,16})/);
+          if(dm){ if(!from) from = dm[1]; if(!to) to = dm[2]; }
+        }
+        function cleanPlace(s){
+          if(!s) return s;
+          return s.replace(/^(货拉拉|车型|预估\w*|全程)/,'').replace(/(小面包车|中面包车|小货车|中货车|6\.8米大货车|面包车|货车)$/,'').replace(/(小面包车|中面包车|小货车|中货车|6\.8米大货车|面包车|货车)/g,'').trim() || s;
+        }
+        from = cleanPlace(from); to = cleanPlace(to);
+        if(to) to = to.replace(/\s*(全程|预估|总价).*$/,'').trim();
+        r.from = from || ''; r.to = to || '';
+        r.srcFrom = from ? 'auto' : 'miss'; r.srcTo = to ? 'auto' : 'miss';
+        /* 附加费分项 */
+        r.toll = findFee(text, ['高速费','路桥费','过路费','高速路桥','停车费']);
+        r.handling = findFee(text, ['搬运费','装卸费','搬运','装卸']);
+        r.waitfee = findFee(text, ['等候费','等待费','等候','等待']);
+        r.srcToll = r.toll !== null ? 'auto' : 'miss';
+        r.srcHandling = r.handling !== null ? 'auto' : 'miss';
+        r.srcWaitfee = r.waitfee !== null ? 'auto' : 'miss';
+        if(r.toll === null) r.toll = 0;
+        if(r.handling === null) r.handling = 0;
+        if(r.waitfee === null) r.waitfee = 0;
+        r.extraIncl = /其中|包含|含高速|含搬运/.test(text);
+        /* 时间 */
+        var dtM = text.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})/);
+        if(dtM){
+          function p2(n){ return String(n).padStart(2,'0'); }
+          r.dt = dtM[1] + '-' + p2(dtM[2]) + '-' + p2(dtM[3]) + 'T' + p2(dtM[4]) + ':' + dtM[5];
+          r.srcDt = 'auto';
+        } else { r.dt = nowLocal(); r.srcDt = 'miss'; }
+        return r;
+      }
+      function setSrc(key, kind, guessLabel){
+        var el = document.querySelector('[data-src="' + key + '"]'); if(!el) return;
+        el.className = 'src-tag ' + (kind === 'auto' ? 'src-auto' : kind === 'guess' ? 'src-guess' : 'src-miss');
+        el.textContent = kind === 'auto' ? '自动识别' : kind === 'guess' ? (guessLabel || '金额为猜测') : (key === 'dt' ? '未识别 · 默认当前时间' : '未识别待填');
+      }
+      function extrasSum(){
+        return num($('sa-f-toll').value,0) + num($('sa-f-handling').value,0) + num($('sa-f-waitfee').value,0);
+      }
+      function refreshPreviewTotal(){
+        var price = parseFloat($('sa-f-price').value);
+        var ex = extrasSum();
+        $('sa-f-extrasum').textContent = money(ex);
+        if(!isFinite(price)){ $('sa-f-total').textContent = '—（先补填总价）'; return null; }
+        var total = $('sa-f-extramode').value === 'add' ? price + ex : price;
+        $('sa-f-total').textContent = money(total);
+        return total;
+      }
+      ['sa-f-price','sa-f-toll','sa-f-handling','sa-f-waitfee'].forEach(function(id){
+        $(id).addEventListener('input', refreshPreviewTotal);
+      });
+      $('sa-f-extramode').addEventListener('change', refreshPreviewTotal);
+      $('sa-parse').addEventListener('click', function(){
+        var raw = $('sa-paste').value;
+        if(!raw.trim()){ boxMsg($('sa-parse-msg'), '粘贴框是空的：先粘贴货拉拉报价文字，或点「粘贴示例报价」体验。', true); return; }
+        var r = parseLalaText(raw);
+        $('sa-f-dt').value = r.dt;
+        $('sa-f-veh').value = r.veh;
+        $('sa-f-from').value = r.from;
+        $('sa-f-to').value = r.to;
+        $('sa-f-km').value = r.km === null ? '' : r.km;
+        $('sa-f-price').value = r.price === null ? '' : r.price;
+        $('sa-f-toll').value = r.toll;
+        $('sa-f-handling').value = r.handling;
+        $('sa-f-waitfee').value = r.waitfee;
+        $('sa-f-extramode').value = r.extraIncl ? 'incl' : 'add';
+        if(r.extraIncl){ /* 原文含「其中」时分项已含在总价内 */ $('sa-f-extramode').value = 'incl'; }
+        setSrc('dt', r.srcDt); setSrc('veh', r.srcVeh); setSrc('from', r.srcFrom); setSrc('to', r.srcTo);
+        setSrc('km', r.srcKm); setSrc('toll', r.srcToll); setSrc('handling', r.srcHandling); setSrc('waitfee', r.srcWaitfee);
+        setSrc('price', r.srcPrice === 'auto' ? 'auto' : r.srcPrice === 'guess' ? 'guess' : 'miss', '金额为猜测 · 请核对');
+        $('sa-preview-wrap').hidden = false;
+        refreshPreviewTotal();
+        if(r.price === null){
+          boxMsg($('sa-parse-msg'), '解析完成，但没有识别到总价：请在预览里手填「报价总价」后再入库（未填总价不允许入库）。其余字段已尽量提取，请逐项核对标签。', true);
+        } else if(r.guess){
+          boxMsg($('sa-parse-msg'), '解析完成：文中没有带「总价/预估价/应付」等关键词的金额，总价取了文中最大的金额 ¥' + r.price + '，属于猜测，请务必核对后再入库。', true);
+        } else {
+          boxMsg($('sa-parse-msg'), '解析完成：总价 ¥' + r.price + '、车型 ' + r.veh + (r.km !== null ? '、里程 ' + r.km + ' km' : '') + '。请核对预览（每个字段可改），然后点第 3 步「确认入库」。', false);
+        }
+        $('sa-confirm-msg').textContent = '';
+        boxMsg($('sa-confirm-box'), '', false);
+      });
+
+      /* ---------- 第3步：确认入库（与手动录入共用 samples） ---------- */
+      $('sa-confirm').addEventListener('click', function(){
+        if($('sa-preview-wrap').hidden){
+          boxMsg($('sa-confirm-box'), '请先在第 2 步粘贴报价并点「自动解析」，核对预览后再入库。', true); return;
+        }
+        var price = parseFloat($('sa-f-price').value);
+        if(!isFinite(price) || price < 0){
+          boxMsg($('sa-confirm-box'), '总价未识别且未补填，不能入库。请在预览里手填「报价总价 / 预估价」后再点确认入库。', true);
+          $('sa-f-price').focus(); return;
+        }
+        var ex = extrasSum();
+        var mode = $('sa-f-extramode').value;
+        var extra = mode === 'add' ? ex : 0;
+        var rec = {
+          dt: $('sa-f-dt').value || nowLocal(),
+          from: $('sa-f-from').value.trim(),
+          to: $('sa-f-to').value.trim(),
+          veh: $('sa-f-veh').value,
+          price: price,
+          extra: extra
+        };
+        samples.push(rec);
+        renderSamples(); update(); refreshSemi();
+        var total = price + extra;
+        var st = sampleStats();
+        var cc = computeCalc();
+        var devAvg = (st.avg !== null && cc.suggestTax) ? ((st.avg - cc.suggestTax) / cc.suggestTax * 100).toFixed(1) : '—';
+        var msg = '已入库 1 条实测样本：' + (rec.from || '—') + ' → ' + (rec.to || '—') + ' · ' + rec.veh + ' · 总价 ' + money(total) +
+          '。样本库现共 ' + st.n + ' 条，均价 ' + (st.avg === null ? '—' : money(st.avg)) +
+          '，均价与建议对外价偏差 ' + (devAvg === '—' ? '—' : (devAvg >= 0 ? '+' : '') + devAvg + '%') +
+          '；下方实测统计、结论区与「承运商比价」的货拉拉实测均价已同步刷新。可在下方样本卡里逐条删除。';
+        boxMsg($('sa-confirm-box'), msg, false);
+        $('sa-confirm-msg').textContent = '✓ 已入库（共 ' + st.n + ' 条）';
+        toast('已入库：实测样本共 ' + st.n + ' 条，均价 ' + (st.avg === null ? '—' : money(st.avg)));
+      });
+    })();
+    </script>
+  </body>
+</html>

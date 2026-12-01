@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>门到门长途报价计算器</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#16202a; --muted:#5b6b7a; --line:#d9e1e8;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#e6f4f1;
+  --warn:#b45309; --warn-bg:#fef3c7; --danger:#b91c1c; --danger-bg:#fee2e2;
+  --ok:#15803d; --chip:#eef2f5; --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(16,32,42,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e141a; --card:#18222c; --ink:#e8eef3; --muted:#9db0c0; --line:#2b3a48;
+    --accent:#2dd4bf; --accent-ink:#06231f; --accent-soft:#123832;
+    --warn:#fbbf24; --warn-bg:#3a2f10; --danger:#f87171; --danger-bg:#3d1717;
+    --ok:#4ade80; --chip:#22303d; --input-bg:#101a23;
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.55;font-size:15px}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:36px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:24px;margin:4px 0 6px;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+.notice{background:var(--warn-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:10px 0 14px}
+.notice strong{color:var(--warn)}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:960px){.grid{grid-template-columns:400px 1fr;align-items:start}.sticky{position:sticky;top:12px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card h3{font-size:14px;margin:16px 0 6px;color:var(--ink)}
+.card .hint{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--ink);font-size:15px}
+.field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.preset-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.preset-btn{flex:1;min-width:100px;padding:10px 8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+.preset-btn small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+.preset-btn.active{border-color:var(--accent);background:var(--accent-soft)}
+.seg-toggle{display:flex;gap:8px;margin:6px 0 10px}
+.seg-toggle button{flex:1;padding:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.seg-toggle button.active{border-color:var(--accent);background:var(--accent-soft)}
+details{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.big-total{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.big-box{flex:1;min-width:140px;background:var(--accent-soft);border-radius:10px;padding:12px}
+.big-box .k{font-size:12.5px;color:var(--muted)}
+.big-box .v{font-size:22px;font-weight:700;margin-top:2px}
+.big-box .v small{font-size:13px;font-weight:400;color:var(--muted)}
+.bill-note{background:var(--accent-soft);border-radius:8px;padding:9px 11px;font-size:13.5px;margin:10px 0}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.bar-row .nm{width:86px;flex:none;color:var(--muted)}
+.bar-track{flex:1;height:8px;background:var(--chip);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);border:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
+.btn.secondary{background:var(--chip);color:var(--ink)}
+.btn.danger-outline{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
+.btn.armed{background:var(--danger);color:#fff}
+.chip{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 9px;font-size:12px;margin:2px 2px 2px 0;color:var(--ink)}
+.market-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.market-item .price{font-size:17px;font-weight:700}
+.market-item .meta{font-size:12.5px;color:var(--muted);margin-top:4px}
+.toast{font-size:13px;color:var(--ok);min-height:20px;margin-top:6px}
+footer{color:var(--muted);font-size:12.5px;margin-top:8px}
+a{color:var(--accent)}
+.sens-win{font-weight:700;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>门到门长途报价计算器</h1>
+  <p class="sub">A 点到 B 点全链路：提货 → 始发操作 → 干线 → 目的操作 → 末端配送 → 回单 → 退货预提，再加货损、资金、管理三笔隐性成本。核心口径：<strong>每段单位成本 = 资源成本 ÷ 整合量</strong>——集散整合能力越强，分母越大，单价越低。</p>
+  <div class="notice"><strong>使用说明：</strong>本页参数均为示例值，行情为公开样本，<strong>待用真实招采 / 运营数据校准</strong>；不公布任何单一承运商底价。全部参数改动自动保存在<strong>本机浏览器</strong>（每台设备、每位访问者各自一份，互不影响），与「北京门店配送报价计算器」完全独立、不共用参数。</div>
+
+  <div class="grid">
+    <div>
+      <!-- 货物与线路 -->
+      <div class="card">
+        <h2>① 一票货 · 线路与货量</h2>
+        <p class="hint">计费重量取实重与体积重较大值，长途零担体积系数默认 250 kg/m³。</p>
+        <div class="frow">
+          <div class="field"><label for="f_from">始发城市</label><input id="f_from" type="text" value="北京"></div>
+          <div class="field"><label for="f_to">目的城市</label><input id="f_to" type="text" value="上海"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="f_dist">干线距离（km）</label><input id="f_dist" type="number" min="0" step="1" value="1300"></div>
+          <div class="field"><label for="f_pieces">件数（件）</label><input id="f_pieces" type="number" min="0" step="1" value="20"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="f_weight">实重（kg）</label><input id="f_weight" type="number" min="0" step="1" value="800"></div>
+          <div class="field"><label for="f_volume">体积（m³）</label><input id="f_volume" type="number" min="0" step="0.1" value="4.0"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="f_value">货值（元）</label><input id="f_value" type="number" min="0" step="100" value="50000"></div>
+          <div class="field"><label for="f_volcoeff">体积系数（kg/m³）</label><input id="f_volcoeff" type="number" min="1" step="10" value="250"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="f_returnrate">退货率（%）</label><input id="f_returnrate" type="number" min="0" max="100" step="0.5" value="5"></div>
+          <div class="field"><label for="f_paydays">账期（天，0 = 现付）</label><input id="f_paydays" type="number" min="0" step="1" value="0"></div>
+        </div>
+        <div class="bill-note" id="billNote"></div>
+      </div>
+
+      <!-- 整合预设 -->
+      <div class="card">
+        <h2>② 集散整合能力</h2>
+        <p class="hint">一键切换三档整合水平，或在下方逐项手改。改任意整合参数后预设变为「自定义」。</p>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-preset="dedicated">专票直发<small>分母 = 1，独占资源</small></button>
+          <button type="button" class="preset-btn active" data-preset="regional">区域拼载<small>有稳定货盘</small></button>
+          <button type="button" class="preset-btn" data-preset="national">全国网络集散<small>大网络高密度</small></button>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="p_pickuptix">同趟拼提票数（票）</label><input id="p_pickuptix" type="number" min="1" step="1" value="6"></div>
+          <div class="field"><label for="p_dailytons">分拣中心日处理量（吨/日）</label><input id="p_dailytons" type="number" min="0.1" step="1" value="40"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="p_truckload">整车实载（kg/车）</label><input id="p_truckload" type="number" min="1" step="100" value="12000"></div>
+          <div class="field"><label for="p_backhaul">返程配货率（%）</label><input id="p_backhaul" type="number" min="0" max="100" step="5" value="50"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label for="p_delivtix">同趟配送票数（票）</label><input id="p_delivtix" type="number" min="1" step="1" value="4"></div>
+          <div class="field"><label>返程系数（自动）</label><input id="p_backcoeff" type="text" readonly value="1.333"></div>
+        </div>
+        <p class="hint">返程系数 = 2 ÷ (1 + 返程配货率)。返程全空 = 2.0（往返成本全压单程），返程满载 = 1.0。</p>
+      </div>
+
+      <!-- 分段参数 -->
+      <div class="card">
+        <h2>③ 分段成本参数</h2>
+        <p class="hint">每段的资源单价，全部可改、自动保存。</p>
+        <h3>干线模式</h3>
+        <div class="seg-toggle">
+          <button type="button" id="modeLtl" class="active">零担 · 按吨公里</button>
+          <button type="button" id="modeFtl">整车 · 按份额分摊</button>
+        </div>
+        <div id="ltlBox">
+          <div class="field"><label for="p_tonkm">零担干线价（元/吨公里）</label><input id="p_tonkm" type="number" min="0" step="0.01" value="0.32"></div>
+        </div>
+        <div id="ftlBox" style="display:none">
+          <div class="frow">
+            <div class="field"><label for="p_truckprice">整车一口价（元/车）</label><input id="p_truckprice" type="number" min="0" step="100" value="5200"></div>
+            <div class="field"><label for="p_trucklabel">车型备注</label><input id="p_trucklabel" type="text" value="9.6米"></div>
+          </div>
+          <p class="hint">本票分摊 = 整车一口价 ×（本票计费重 ÷ 整车实载），再乘返程系数。</p>
+        </div>
+        <details open>
+          <summary>各段单价参数</summary>
+          <div class="frow">
+            <div class="field"><label for="p_pickupcost">一趟提货成本（元/趟）</label><input id="p_pickupcost" type="number" min="0" step="10" value="300"></div>
+            <div class="field"><label for="p_deliverycost">一趟配送成本（元/趟）</label><input id="p_deliverycost" type="number" min="0" step="10" value="350"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="p_originvar">始发变动操作费（元/kg）</label><input id="p_originvar" type="number" min="0" step="0.01" value="0.22"></div>
+            <div class="field"><label for="p_dailyfixed">分拣中心日固定成本（元/日）</label><input id="p_dailyfixed" type="number" min="0" step="100" value="6000"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="p_destvar">目的变动操作费（元/kg）</label><input id="p_destvar" type="number" min="0" step="0.01" value="0.15"></div>
+            <div class="field"><label for="p_destfixed">目的固定摊销（元/票）</label><input id="p_destfixed" type="number" min="0" step="1" value="0"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="p_receipt">回单费（元/票）</label><input id="p_receipt" type="number" min="0" step="1" value="10"></div>
+            <div class="field"><label for="p_reversefactor">逆向成本系数（倍）</label><input id="p_reversefactor" type="number" min="0" step="0.1" value="1.3"></div>
+          </div>
+        </details>
+        <details open>
+          <summary>隐性成本与毛利参数</summary>
+          <div class="frow">
+            <div class="field"><label for="p_damagerate">货损准备金率（‰，按货值）</label><input id="p_damagerate" type="number" min="0" step="0.5" value="3"></div>
+            <div class="field"><label for="p_capitalrate">资金年化利率（%）</label><input id="p_capitalrate" type="number" min="0" step="0.5" value="5"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="p_mgmtrate">管理分摊率（%，按小计）</label><input id="p_mgmtrate" type="number" min="0" step="0.5" value="3"></div>
+            <div class="field"><label for="p_margin">目标毛利率（%）</label><input id="p_margin" type="number" min="0" max="90" step="1" value="15"></div>
+          </div>
+          <p class="hint">货损准备金默认 3‰ = 货值 × 0.3%，与货物保险分开：保险赔大灾，日常小破损走准备金。资金成本 = 小计 × 年化利率 × 账期 ÷ 365。</p>
+        </details>
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn danger-outline" id="resetBtn">恢复全部默认参数</button>
+          <span class="toast" id="saveToast"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky">
+      <!-- 结果 -->
+      <div class="card">
+        <h2>报价结果</h2>
+        <p class="hint" id="resultMeta"></p>
+        <div class="big-total">
+          <div class="big-box"><div class="k">完全成本（底线）</div><div class="v" id="r_cost">—</div></div>
+          <div class="big-box"><div class="k">建议对外价</div><div class="v" id="r_price">—</div></div>
+          <div class="big-box"><div class="k">对外单价</div><div class="v" id="r_perkg">—</div></div>
+        </div>
+        <table>
+          <thead><tr><th>成本段</th><th>金额（元）</th><th>占比</th><th>计算口径</th></tr></thead>
+          <tbody id="segBody"></tbody>
+        </table>
+        <div id="bars" style="margin-top:10px"></div>
+        <p class="hint" id="trunkNote" style="margin-top:10px"></p>
+      </div>
+
+      <!-- 敏感性 -->
+      <div class="card">
+        <h2>整合敏感性：同一票货，三种命运</h2>
+        <p class="hint">只切换整合参数（拼提 / 日处理量 / 实载 / 返程 / 配送票数），其余参数不变。分母每翻一倍，价格往下走一截——这就是大网络报价低的根本原因。</p>
+        <table>
+          <thead><tr><th>整合预设</th><th>建议对外价</th><th>元/kg</th><th>相对专票</th></tr></thead>
+          <tbody id="sensBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 行情 -->
+      <div class="card">
+        <h2>行业行情 · 京沪样板线</h2>
+        <p class="hint">北京—上海，干线距离约 1300 km（约数）。每条数据强制带口径标签：<strong>站到站 ≠ 门到门</strong>，同线不同口径可差数倍，不可直接混比。</p>
+        <div class="notice" style="margin-top:0"><strong>数据边界：</strong>真实成交价（满帮等平台内成交、承运商合同价）<strong>没有公开通道</strong>，本页只有公布价与公开样本，不能冒充成交价。下单前请以自有询价与合同数据校准。</div>
+        <div id="presetMarket"></div>
+        <h3>我的样本库（存本机）</h3>
+        <p class="hint">手动录入你询到的价：同线路 + 同类型 + 同口径 + 同单位满 3 条，自动算 P25 / P50 / P75。</p>
+        <div id="sampleStats"></div>
+        <div id="sampleList"></div>
+        <details>
+          <summary>＋ 新增一条行情样本</summary>
+          <div class="frow" style="margin-top:8px">
+            <div class="field"><label for="s_line">线路</label><input id="s_line" type="text" value="北京—上海" placeholder="如 北京—上海"></div>
+            <div class="field"><label for="s_price">价格（数字）</label><input id="s_price" type="number" min="0" step="0.01" placeholder="如 1.80"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="s_mode">类型</label><select id="s_mode"><option>零担</option><option>整车</option></select></div>
+            <div class="field"><label for="s_caliber">口径</label><select id="s_caliber"><option>门到门</option><option>站到站</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="s_unit">单位</label><select id="s_unit"><option>元/kg</option><option>元/吨</option><option>元/车</option><option>元/吨公里</option></select></div>
+            <div class="field"><label for="s_type">价格类型</label><select id="s_type"><option>公开样本</option><option>公布价</option><option>自有询价</option><option>成交样本</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label for="s_source">来源</label><input id="s_source" type="text" placeholder="如 某专线官网 / 电话询价"></div>
+            <div class="field"><label for="s_date">日期</label><input id="s_date" type="date" value="2026-12-01"></div>
+          </div>
+          <button type="button" class="btn" id="addSampleBtn">保存样本</button>
+          <span class="toast" id="sampleToast"></span>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>核算口径备忘</h2>
+        <p class="hint" style="margin-bottom:6px">· 底线价（完全成本）只跟资源、线路与整合量走；装载与货量变化改变的是单位经济性（元/kg、元/吨公里），不是凭空降总价。<br>
+        · 退货预提 = 退货率 × 逆向全程成本；逆向成本按正向「提货 + 干线 + 配送」三段之和 × 逆向系数（默认 1.3，逆向无规模效应）自动估算。<br>
+        · 回单不只是 ¥10 手续费：合同若「见回单付款」，回单周期会拉长实际账期，资金成本请把回单天数并入账期一起算。<br>
+        · 报价先定清含税口径：运输服务增值税 9%，本页价格为不含税测算口径，对外报价时请另行确认。</p>
+      </div>
+      <footer>门到门长途报价计算器 · 与城配计算器独立 · 参数仅存本机浏览器（localStorage: mendao_params_v1）</footer>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var LS_KEY = "mendao_params_v1";
+var LS_SAMPLES = "mendao_samples_v1";
+
+var FIELDS = ["f_from","f_to","f_dist","f_pieces","f_weight","f_volume","f_value","f_volcoeff","f_returnrate","f_paydays",
+"p_pickuptix","p_dailytons","p_truckload","p_backhaul","p_delivtix",
+"p_tonkm","p_truckprice","p_trucklabel","p_pickupcost","p_deliverycost","p_originvar","p_dailyfixed","p_destvar","p_destfixed","p_receipt","p_reversefactor",
+"p_damagerate","p_capitalrate","p_mgmtrate","p_margin"];
+var DEFAULTS = {};
+FIELDS.forEach(function(id){ var el=document.getElementById(id); if(el) DEFAULTS[id]=el.value; });
+var state = { preset:"regional", mode:"ltl" };
+
+function $(id){ return document.getElementById(id); }
+function num(id, dft){ var v = parseFloat($(id).value); return isFinite(v) ? v : (dft||0); }
+function fmt(n){ return "¥" + n.toLocaleString("zh-CN",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmt1(n){ return n.toLocaleString("zh-CN",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function save(){
+  var data = { state: state, fields:{} };
+  FIELDS.forEach(function(id){ data.fields[id] = $(id).value; });
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){}
+  var t = $("saveToast"); t.textContent = "已自动保存到本机 ✓"; setTimeout(function(){ t.textContent=""; }, 1600);
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY); if(!raw) return;
+    var data = JSON.parse(raw);
+    if(data.fields){ FIELDS.forEach(function(id){ if(data.fields[id]!==undefined && $(id)) $(id).value = data.fields[id]; }); }
+    if(data.state){ state.preset = data.state.preset || "regional"; state.mode = data.state.mode || "ltl"; }
+  }catch(e){}
+}
+
+var PRESETS = {
+  dedicated: { pickuptix:1, dailytons:5, truckload:null, backhaul:0, delivtix:1, label:"专票直发" },
+  regional:  { pickuptix:6, dailytons:40, truckload:12000, backhaul:50, delivtix:4, label:"区域拼载" },
+  national:  { pickuptix:15, dailytons:150, truckload:26000, backhaul:80, delivtix:8, label:"全国网络集散" }
+};
+function applyPreset(name){
+  var p = PRESETS[name]; if(!p) return;
+  state.preset = name;
+  $("p_pickuptix").value = p.pickuptix;
+  $("p_dailytons").value = p.dailytons;
+  var bw = billWeight();
+  $("p_truckload").value = (p.truckload===null ? Math.max(1, Math.round(bw)) : p.truckload);
+  $("p_backhaul").value = p.backhaul;
+  $("p_delivtix").value = p.delivtix;
+  refreshPresetButtons(); calc(); save();
+}
+function refreshPresetButtons(){
+  var btns = document.querySelectorAll(".preset-btn");
+  for(var i=0;i<btns.length;i++){ btns[i].classList.toggle("active", btns[i].getAttribute("data-preset")===state.preset); }
+}
+function refreshModeButtons(){
+  $("modeLtl").classList.toggle("active", state.mode==="ltl");
+  $("modeFtl").classList.toggle("active", state.mode==="ftl");
+  $("ltlBox").style.display = state.mode==="ltl" ? "" : "none";
+  $("ftlBox").style.display = state.mode==="ftl" ? "" : "none";
+}
+
+function billWeight(){
+  var w = num("f_weight",0), v = num("f_volume",0), c = num("f_volcoeff",250);
+  return Math.max(w, v*c);
+}
+function compute(over){
+  var o = over || {};
+  var bw = billWeight();
+  var tons = bw/1000;
+  var dist = num("f_dist",0);
+  var pickuptix = o.pickuptix!==undefined ? o.pickuptix : Math.max(1, num("p_pickuptix",1));
+  var dailytons = o.dailytons!==undefined ? o.dailytons : Math.max(0.1, num("p_dailytons",40));
+  var truckload = o.truckload!==undefined ? o.truckload : Math.max(1, num("p_truckload",12000));
+  var backhaul = (o.backhaul!==undefined ? o.backhaul : num("p_backhaul",50))/100;
+  var delivtix = o.delivtix!==undefined ? o.delivtix : Math.max(1, num("p_delivtix",1));
+  var backCoeff = 2/(1+backhaul);
+
+  var s1 = num("p_pickupcost",300)/pickuptix;
+  var originFixedPerKg = num("p_dailyfixed",6000)/(dailytons*1000);
+  var s2 = num("p_originvar",0.22)*bw + originFixedPerKg*bw;
+  var s3raw, s3note;
+  if(state.mode==="ltl"){
+    s3raw = num("p_tonkm",0.32)*tons*dist;
+    s3note = fmt1(num("p_tonkm",0.32))+" 元/吨公里 × "+fmt1(tons)+" 吨 × "+dist+" km × 返程系数 "+backCoeff.toFixed(3);
+  } else {
+    s3raw = num("p_truckprice",5200)*(bw/truckload);
+    s3note = "整车 "+fmt(num("p_truckprice",5200))+" × 份额 "+(bw/truckload*100).toFixed(1)+"% × 返程系数 "+backCoeff.toFixed(3);
+  }
+  var s3 = s3raw*backCoeff;
+  var s4 = num("p_destvar",0.15)*bw + num("p_destfixed",0);
+  var s5 = num("p_deliverycost",350)/delivtix;
+  var s6 = num("p_receipt",10);
+  var reverseBase = (s1+s3+s5)*num("p_reversefactor",1.3);
+  var s7 = (num("f_returnrate",5)/100)*reverseBase;
+  var subtotal = s1+s2+s3+s4+s5+s6+s7;
+  var damage = num("f_value",0)*(num("p_damagerate",3)/1000);
+  var capital = subtotal*(num("p_capitalrate",5)/100)*num("f_paydays",0)/365;
+  var mgmt = subtotal*(num("p_mgmtrate",3)/100);
+  var total = subtotal+damage+capital+mgmt;
+  var margin = Math.min(0.9, Math.max(0, num("p_margin",15)/100));
+  var price = total/(1-margin);
+  return {
+    bw:bw, tons:tons, dist:dist, backCoeff:backCoeff,
+    segs:[
+      {name:"1 · 提货", amt:s1, note:fmt(num("p_pickupcost",300))+"/趟 ÷ "+pickuptix+" 票"},
+      {name:"2 · 始发操作", amt:s2, note:"变动 "+fmt1(num("p_originvar",0.22))+"/kg + 固定摊 "+fmt1(originFixedPerKg)+"/kg"},
+      {name:"3 · 干线", amt:s3, note:s3note},
+      {name:"4 · 目的操作", amt:s4, note:fmt1(num("p_destvar",0.15))+"/kg"+(num("p_destfixed",0)>0?" + 固定 "+fmt(num("p_destfixed",0)):"")},
+      {name:"5 · 末端配送", amt:s5, note:fmt(num("p_deliverycost",350))+"/趟 ÷ "+delivtix+" 票"},
+      {name:"6 · 回单", amt:s6, note:"按票固定"},
+      {name:"7 · 退货预提", amt:s7, note:"退货率 "+num("f_returnrate",5)+"% × 逆向成本 "+fmt(reverseBase)}
+    ],
+    hidden:[
+      {name:"货损准备金", amt:damage, note:"货值 × "+(num("p_damagerate",3)/10).toFixed(2)+"%"},
+      {name:"资金成本", amt:capital, note:"账期 "+num("f_paydays",0)+" 天 × 年化 "+num("p_capitalrate",5)+"%"},
+      {name:"管理分摊", amt:mgmt, note:"小计 × "+num("p_mgmtrate",3)+"%"}
+    ],
+    subtotal:subtotal, total:total, price:price,
+    perKg: bw>0 ? price/bw : 0,
+    trunkTonKm: (tons*dist)>0 ? s3/(tons*dist) : 0
+  };
+}
+
+function calc(){
+  var w = num("f_weight",0), v = num("f_volume",0), c = num("f_volcoeff",250);
+  var vw = v*c, bw = Math.max(w, vw);
+  var winner = vw>w ? "体积重胜出" : (vw===w ? "实重与体积重相同" : "实重胜出");
+  $("billNote").innerHTML = "计费重量 = max（实重 "+fmt1(w)+" kg，体积重 "+fmt1(v)+" m³ × "+c+" = "+fmt1(vw)+" kg）= <strong>"+fmt1(bw)+" kg</strong>（"+winner+"）· 计费吨数 "+(bw/1000).toFixed(3)+" 吨";
+  $("p_backcoeff").value = (2/(1+num("p_backhaul",50)/100)).toFixed(3);
+
+  var r = compute();
+  $("resultMeta").textContent = $("f_from").value+" → "+$("f_to").value+" · "+r.dist+" km · 计费重 "+fmt1(r.bw)+" kg · "+(state.mode==="ltl"?"零担模式":"整车模式")+" · "+(PRESETS[state.preset]?PRESETS[state.preset].label:"自定义整合");
+  $("r_cost").innerHTML = fmt(r.total);
+  $("r_price").innerHTML = fmt(r.price)+" <small>毛利 "+num("p_margin",15)+"%</small>";
+  $("r_perkg").innerHTML = "¥"+r.perKg.toFixed(2)+" <small>/kg（对外）</small>";
+
+  var html = "";
+  r.segs.forEach(function(s){
+    var pct = r.total>0 ? (s.amt/r.total*100) : 0;
+    html += "<tr><td>"+s.name+"</td><td class='num'>"+fmt(s.amt)+"</td><td class='num'>"+pct.toFixed(1)+"%</td><td style='text-align:left;font-size:12.5px;color:var(--muted)'>"+s.note+"</td></tr>";
+  });
+  html += "<tr><td colspan='2' style='text-align:right;color:var(--muted)'>七段小计</td><td class='num' colspan='2' style='text-align:left'>"+fmt(r.subtotal)+"</td></tr>";
+  r.hidden.forEach(function(s){
+    var pct = r.total>0 ? (s.amt/r.total*100) : 0;
+    html += "<tr><td style='color:var(--muted)'>＋ "+s.name+"</td><td class='num'>"+fmt(s.amt)+"</td><td class='num'>"+pct.toFixed(1)+"%</td><td style='text-align:left;font-size:12.5px;color:var(--muted)'>"+s.note+"</td></tr>";
+  });
+  $("segBody").innerHTML = html;
+
+  var bars = "";
+  r.segs.concat(r.hidden).forEach(function(s){
+    var pct = r.total>0 ? (s.amt/r.total*100) : 0;
+    bars += "<div class='bar-row'><span class='nm'>"+s.name.replace(/^\d · /,"")+"</span><span class='bar-track'><span class='bar-fill' style='width:"+Math.min(100,pct).toFixed(1)+"%'></span></span><span class='num'>"+pct.toFixed(1)+"%</span></div>";
+  });
+  $("bars").innerHTML = bars;
+  $("trunkNote").textContent = "干线段单列："+fmt(r.segs[2].amt)+"，折合 ¥"+r.trunkTonKm.toFixed(3)+" /吨公里（含返程系数 "+r.backCoeff.toFixed(3)+"）。完全成本折 ¥"+(r.bw>0?(r.total/r.bw).toFixed(2):"0")+"/kg，建议价折 ¥"+r.perKg.toFixed(2)+"/kg。";
+
+  // 敏感性
+  var bwNow = billWeight();
+  var rows = [
+    {key:"dedicated", over:{pickuptix:1, dailytons:5, truckload:bwNow, backhaul:0, delivtix:1}},
+    {key:"regional", over:{pickuptix:6, dailytons:40, truckload:12000, backhaul:50, delivtix:4}},
+    {key:"national", over:{pickuptix:15, dailytons:150, truckload:26000, backhaul:80, delivtix:8}}
+  ];
+  var base = null, sHtml = "";
+  var results = rows.map(function(row){ var rr = compute(row.over); if(row.key==="dedicated") base = rr.price; return {row:row, rr:rr}; });
+  results.forEach(function(x){
+    var rel = base>0 ? "−"+((1-x.rr.price/base)*100).toFixed(0)+"%" : "—";
+    if(x.row.key==="dedicated") rel = "基准";
+    var cur = state.preset===x.row.key ? " <span class='sens-win'>← 当前</span>" : "";
+    sHtml += "<tr><td>"+PRESETS[x.row.key].label+cur+"</td><td class='num'>"+fmt(x.rr.price)+"</td><td class='num'>¥"+x.rr.perKg.toFixed(2)+"</td><td class='num'>"+rel+"</td></tr>";
+  });
+  $("sensBody").innerHTML = sHtml;
+}
+
+/* ---------- 行情 ---------- */
+var PRESET_MARKET = [
+  {title:"专线零担 · 站到站裸价（不含两端提送）", price:"重货 ¥200–450 / 吨", chips:["口径：站到站","类型：公开样本","线路：沪→京专线样本，京沪同线参考"], meta:"来源：专线公开挂牌样本 · 日期：2026-12-01 查得 · 公开样本·待校准，非成交价"},
+  {title:"长途干线零担 · 站到站", price:"重货 ¥800–1500 / 吨 · 小票 ¥0.8–2.0 / kg", chips:["口径：站到站","类型：行业参考区间","线路：1000 km+ 长途线路"], meta:"来源：行业公开参考区间 · 日期：2026-12-01 查得 · 公开样本·待校准"},
+  {title:"品牌快运 · 门到门公布价", price:"100–200 kg 档跨省约 ¥1.5–2.5 / kg", chips:["口径：门到门","类型：公布价","代表：德邦 / 安能类"], meta:"来源：品牌快运公开查价样本 · 日期：2026-12-01 查得 · 公布价通常高于成交价"},
+  {title:"中物联公路物流运价指数（趋势锚）", price:"2026年10月 总指数 104.9 点 · 整车指数 105.5 点", chips:["口径：全国指数","类型：指数","用途：趋势校准，非线路价"], meta:"来源：中国物流与采购联合会《中国公路物流运价指数》· 月度数据"}
+];
+function renderPresetMarket(){
+  $("presetMarket").innerHTML = PRESET_MARKET.map(function(m){
+    return "<div class='market-item'><div style='font-weight:600'>"+m.title+"</div><div class='price'>"+m.price+"</div><div>"+m.chips.map(function(c){return "<span class='chip'>"+c+"</span>";}).join("")+"</div><div class='meta'>"+m.meta+"</div></div>";
+  }).join("");
+}
+function getSamples(){ try{ return JSON.parse(localStorage.getItem(LS_SAMPLES)||"[]"); }catch(e){ return []; } }
+function setSamples(a){ try{ localStorage.setItem(LS_SAMPLES, JSON.stringify(a)); }catch(e){} }
+function pct(sorted, p){ if(!sorted.length) return 0; var idx=(sorted.length-1)*p; var lo=Math.floor(idx), hi=Math.ceil(idx); return sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo); }
+function renderSamples(){
+  var list = getSamples();
+  if(!list.length){ $("sampleList").innerHTML = "<p class='hint'>暂无自录样本。用下方表单把你实际询到的价录进来，攒够 3 条同口径样本就会出分位价。</p>"; $("sampleStats").innerHTML=""; return; }
+  var groups = {};
+  list.forEach(function(s){ var k = s.line+"｜"+s.mode+"｜"+s.caliber+"｜"+s.unit; (groups[k]=groups[k]||[]).push(s.price); });
+  var statHtml = "";
+  Object.keys(groups).forEach(function(k){
+    var arr = groups[k].slice().sort(function(a,b){return a-b;});
+    if(arr.length>=3){ statHtml += "<div class='bill-note'>"+k+"（"+arr.length+" 条）：P25 <strong>"+pct(arr,0.25).toFixed(2)+"</strong> · P50 <strong>"+pct(arr,0.5).toFixed(2)+"</strong> · P75 <strong>"+pct(arr,0.75).toFixed(2)+"</strong></div>"; }
+    else { statHtml += "<p class='hint'>"+k+"：已攒 "+arr.length+" 条，满 3 条出 P25/P50/P75。</p>"; }
+  });
+  $("sampleStats").innerHTML = statHtml;
+  $("sampleList").innerHTML = list.map(function(s,i){
+    return "<div class='market-item'><div class='price'>"+s.price+" "+s.unit+"</div><div><span class='chip'>"+s.line+"</span><span class='chip'>"+s.mode+"</span><span class='chip'>口径："+s.caliber+"</span><span class='chip'>"+s.type+"</span></div><div class='meta'>来源："+(s.source||"未填")+" · 日期："+s.date+" <button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px;margin-left:8px' data-del='"+i+"'>删除</button></div></div>";
+  }).join("");
+  var dels = document.querySelectorAll("[data-del]");
+  for(var i=0;i<dels.length;i++){ dels[i].addEventListener("click", function(){ var a=getSamples(); a.splice(parseInt(this.getAttribute("data-del"),10),1); setSamples(a); renderSamples(); }); }
+}
+
+/* ---------- 事件 ---------- */
+FIELDS.forEach(function(id){
+  var el = $(id); if(!el) return;
+  el.addEventListener("input", function(){
+    if(["p_pickuptix","p_dailytons","p_truckload","p_backhaul","p_delivtix"].indexOf(id)>=0){ state.preset="custom"; refreshPresetButtons(); }
+    calc(); save();
+  });
+});
+document.querySelectorAll(".preset-btn").forEach(function(b){ b.addEventListener("click", function(){ applyPreset(b.getAttribute("data-preset")); }); });
+$("modeLtl").addEventListener("click", function(){ state.mode="ltl"; refreshModeButtons(); calc(); save(); });
+$("modeFtl").addEventListener("click", function(){ state.mode="ftl"; refreshModeButtons(); calc(); save(); });
+var resetArmed = false, resetTimer = null;
+$("resetBtn").addEventListener("click", function(){
+  if(!resetArmed){
+    resetArmed = true; this.textContent = "再点一次确认恢复全部默认"; this.classList.add("armed");
+    resetTimer = setTimeout(function(){ resetArmed=false; var b=$("resetBtn"); b.textContent="恢复全部默认参数"; b.classList.remove("armed"); }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer); resetArmed=false;
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  FIELDS.forEach(function(id){ $(id).value = DEFAULTS[id]; });
+  state.preset="regional"; state.mode="ltl";
+  this.textContent="恢复全部默认参数"; this.classList.remove("armed");
+  refreshPresetButtons(); refreshModeButtons(); calc(); save();
+  $("saveToast").textContent = "已恢复默认 ✓";
+});
+$("addSampleBtn").addEventListener("click", function(){
+  var price = parseFloat($("s_price").value);
+  if(!isFinite(price) || price<=0){ $("sampleToast").textContent = "请先填有效价格"; return; }
+  var a = getSamples();
+  a.push({ line:$("s_line").value.trim()||"未填线路", mode:$("s_mode").value, caliber:$("s_caliber").value, unit:$("s_unit").value, type:$("s_type").value, price:price, source:$("s_source").value.trim(), date:$("s_date").value||"2026-12-01" });
+  setSamples(a); renderSamples();
+  $("sampleToast").textContent = "样本已保存到本机 ✓"; setTimeout(function(){ $("sampleToast").textContent=""; }, 2000);
+});
+
+/* ---------- 初始化 ---------- */
+load();
+refreshPresetButtons(); refreshModeButtons();
+renderPresetMarket(); renderSamples();
+calc();
+})();
+</script>
+</body>
+</html>

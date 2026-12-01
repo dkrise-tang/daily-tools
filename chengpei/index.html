@@ -247,6 +247,7 @@
         <div class="card">
           <p><b>总车公里</b> ＝ 单程里程 × 往返系数（返程空驶 2.0 / 返程共配 1.5），即车辆实际跑的总里程，与能耗口径一致；<b>有货公里</b> ＝ 单程里程，指去程载货段。<b>车公里成本（元/车公里）</b> ＝ 价格 ÷ 总车公里，看每跑 1 公里花多少钱。</p>
           <p><b>总吨公里</b> ＝ 货重（吨）× 有货公里；<b>吨公里成本（元/吨公里）</b> ＝ 价格 ÷ 总吨公里；<b>公斤成本（元/公斤）</b> ＝ 价格 ÷ 货重（kg）；<b>公斤/元</b> ＝ 货重 ÷ 价格，即 1 元能运多少公斤，与元/公斤互为倒数。</p>
+          <p><b>装载标准（4.2 米车型）：</b>门店配送按体积 7 立方、重量 2.5 吨计——额定容积 7 m³、额定载重 2500kg；装载判断<b>优先满足体积装载，重量只作参考</b>：体积装载率（载货体积 ÷ 额定容积）是主指标，重量装载率（货重 ÷ 额定载重）标为参考。门店货多为轻泡货，往往先装满方数、重量到不了 2.5 吨，不能只看重量装载率就判断没装满。</p>
           <p style="margin-bottom:0"><b>关键口径：吨公里只按去程有货里程计，返程空驶不产生吨公里、却照样产生成本</b>（能耗、维保、司机工时都在烧），所以空驶会直接抬高吨公里成本。这是城配和干线比价时最容易被忽略的一点：干线常有返程货摊薄成本，城配门店配送多为单程送货、空车返仓，两边的元/吨公里不能直接横比，先看空驶口径是否一致。报价计算器的「单位成本指标」卡按底线价与建议价两个口径实时给出这组数。</p>
         </div>
 
@@ -289,7 +290,7 @@
         <div class="card" style="padding:6px 16px">
           <table class="tbl">
             <tr><th>必填</th><td>线路名称 / 起点 / 终点（任一名称列即可）、车型（须在 6 车型清单内：新能源微面、新能源4.2厢式、燃油4.2厢式、6.8厢式、4.2冷藏、新能源4.2冷藏；其中新能源冷藏可写「新能源冷藏」「冷藏新能源」「4.2新能源冷藏」等别名，自动识别为新能源4.2冷藏）、单程里程 km、配送点位数。里程/点位非数字或车型不在清单内的行会<b>标红报错、跳过计价并计入失败数</b>，不影响其他行。</td></tr>
-            <tr><th>可选（缺省自动补）</th><td>时段默认平峰；区域默认五环-六环；合作类型默认月度框架；装载率默认 80%；返程空驶默认「是」；实际等待缺省按 <b>点位数 × 10 分钟</b>估算（结果备注里注明）；路桥停车默认 0；月趟次默认 22；现有报价/实际成交价可空（填了才算偏差与诊断）；货重kg（别名：货重 / 重量 / 公斤数）可空，填了才在结果表计算元/车公里、元/吨公里、元/公斤（建议价口径）并计入汇总的加权平均吨公里成本，未填显示「—」。其余口径与计算器一致：免费等待 30 分钟、装卸按司机帮卸、目标毛利率 15%、管理分摊 10%、每日 1 趟、含税输出。</td></tr>
+            <tr><th>可选（缺省自动补）</th><td>时段默认平峰；区域默认五环-六环；合作类型默认月度框架；装载率默认 80%；返程空驶默认「是」；实际等待缺省按 <b>点位数 × 10 分钟</b>估算（结果备注里注明）；路桥停车默认 0；月趟次默认 22；现有报价/实际成交价可空（填了才算偏差与诊断）；货重kg（别名：货重 / 重量 / 公斤数）可空，填了才在结果表计算元/车公里、元/吨公里、元/公斤（建议价口径）并计入汇总的加权平均吨公里成本，未填显示「—」；体积m3（别名：体积 / 方数 / 立方）可空，填了才在结果表计算体积装载率（载货体积 ÷ 参数库额定容积，4.2 米车型按 7 立方、重量按 2500kg 参考），未填显示「—」。其余口径与计算器一致：免费等待 30 分钟、装卸按司机帮卸、目标毛利率 15%、管理分摊 10%、每日 1 趟、含税输出。</td></tr>
           </table>
         </div>
 
@@ -303,8 +304,8 @@
           <div id="imp-summary"><p class="small" style="margin:0">暂无导入数据。先上传文件、粘贴数据，或点上方「载入示例数据」立刻看效果。</p></div>
           <div class="tbl-wrap" style="margin-top:10px">
             <table class="tbl" id="imp-table">
-              <thead><tr><th>#</th><th>线路</th><th>车型</th><th class="n">里程/点位</th><th>时段·区域·合作</th><th class="n">现有报价</th><th class="n">成本底线价</th><th class="n">市场参考价</th><th class="n">建议推荐价</th><th class="n">每点/每公里</th><th class="n">元/车公里（建议价口径）</th><th class="n">元/吨公里（建议价口径）</th><th class="n">元/公斤（建议价口径）</th><th class="n">包月推荐价</th><th class="n">偏差</th><th>诊断</th><th>备注</th><th>操作</th></tr></thead>
-              <tbody id="imp-body"><tr><td colspan="18" class="small">暂无数据</td></tr></tbody>
+              <thead><tr><th>#</th><th>线路</th><th>车型</th><th class="n">里程/点位</th><th>时段·区域·合作</th><th class="n">现有报价</th><th class="n">成本底线价</th><th class="n">市场参考价</th><th class="n">建议推荐价</th><th class="n">每点/每公里</th><th class="n">元/车公里（建议价口径）</th><th class="n">元/吨公里（建议价口径）</th><th class="n">元/公斤（建议价口径）</th><th class="n">体积装载率</th><th class="n">包月推荐价</th><th class="n">偏差</th><th>诊断</th><th>备注</th><th>操作</th></tr></thead>
+              <tbody id="imp-body"><tr><td colspan="19" class="small">暂无数据</td></tr></tbody>
             </table>
           </div>
           <p class="small" style="margin-bottom:0">诊断口径（现有报价 vs 建议推荐价）：低于成本底线价＝<b>亏损风险</b>；低于建议价 10% 以上（未破底线）＝偏低；±10% 内＝合理区间；高 10%–25%＝偏高；高 25% 以上＝明显偏高。点任一行「带入计算器」可把该行参数带入报价计算器细调。</p>
@@ -351,7 +352,9 @@
                 <div class="field"><label for="c-loadrate">装载率（%）</label>
                   <input type="number" id="c-loadrate" min="0" max="100" step="1" /><span class="hint">装载越低，低效系数越高（计价系数用）</span></div>
                 <div class="field"><label for="c-cargokg">单趟载货重量（kg）</label>
-                  <input type="number" id="c-cargokg" min="0" step="10" /><span class="hint">示例场景预填 1200kg（示例值）；用于车公里 / 吨公里 / 公斤指标，重量装载率按参数库额定载重自动算</span><span class="hint" id="c-cargo-warn" style="color:var(--danger);font-weight:700" hidden></span></div>
+                  <input type="number" id="c-cargokg" min="0" step="10" /><span class="hint">示例场景预填 1200kg；用于车公里 / 吨公里 / 公斤指标。4.2 米车型重量按 2.5 吨参考线看（体积优先），重量装载率按参数库额定载重自动算</span><span class="hint" id="c-cargo-warn" style="color:var(--warn-ink);font-weight:700" hidden></span></div>
+                <div class="field"><label for="c-cargom3">单趟载货体积（m³）</label>
+                  <input type="number" id="c-cargom3" min="0" step="0.1" /><span class="hint">示例场景预填 5.0 m³；体积装载率 = 载货体积 ÷ 额定容积（4.2 米车型 7 立方），为主指标</span><span class="hint" id="c-vol-warn" style="color:var(--danger);font-weight:700" hidden></span></div>
                 <div class="field"><label for="c-toll">路桥停车预估（元/趟）</label>
                   <input type="number" id="c-toll" min="0" step="1" /></div>
                 <div class="field"><label for="c-margin">目标毛利率（%）</label>
@@ -411,7 +414,9 @@
               <div class="kv"><span>总车公里（单程 × 往返系数）</span><b class="num" id="u-vehkmtotal">—</b></div>
               <div class="kv"><span>有货公里（去程载货段）</span><b class="num" id="u-loadedkm">—</b></div>
               <div class="kv"><span>单趟货重 / 额定载重</span><b class="num" id="u-cargocap">—</b></div>
-              <div class="kv"><span>重量装载率（货重 ÷ 额定载重）</span><b class="num" id="u-weightrate">—</b></div>
+              <div class="kv"><span>单趟体积 / 额定容积</span><b class="num" id="u-volcap">—</b></div>
+              <div class="kv"><span>体积装载率 · 主指标（载货体积 ÷ 额定容积）</span><b class="num" id="u-volrate">—</b></div>
+              <div class="kv"><span>重量装载率 · 参考（货重 ÷ 额定载重）</span><b class="num" id="u-weightrate">—</b></div>
               <div class="kv"><span>车公里成本 · 底线价口径（元/车公里）</span><b class="num" id="u-vehkmc-floor">—</b></div>
               <div class="kv"><span>车公里成本 · 建议价口径（元/车公里）</span><b class="num outval" id="u-vehkmc-suggest">—</b></div>
               <div class="kv"><span>总吨公里（货重吨 × 有货公里）</span><b class="num" id="u-tonkm">—</b></div>
@@ -421,7 +426,7 @@
               <div class="kv"><span>公斤成本 · 建议价口径（元/公斤）</span><b class="num outval" id="u-kgc-suggest">—</b></div>
               <div class="kv"><span>公斤/元 · 底线价口径（1 元能运多少公斤）</span><b class="num" id="u-kgy-floor">—</b></div>
               <div class="kv"><span>公斤/元 · 建议价口径（1 元能运多少公斤）</span><b class="num outval" id="u-kgy-suggest">—</b></div>
-              <p class="small" style="margin-bottom:0">公斤/元 ＝ 货重 ÷ 价格，与元/公斤互为倒数：元/公斤看「运 1 公斤花多少钱」，公斤/元看「花 1 元能运多少公斤」。吨公里只按去程有货里程计，返程空驶不产生吨公里但产生成本，会抬高吨公里成本（口径详见「价格模型」）。</p>
+              <p class="small" style="margin-bottom:0">公斤/元 ＝ 货重 ÷ 价格，与元/公斤互为倒数：元/公斤看「运 1 公斤花多少钱」，公斤/元看「花 1 元能运多少公斤」。装载判断以体积装载率为主：4.2 米车型额定容积 7 m³、额定载重 2500kg，体积优先、重量作参考，重量超过 2.5 吨参考线只提示核对、不按超限处理；体积超过额定容积才提示超方换车。吨公里只按去程有货里程计，返程空驶不产生吨公里但产生成本，会抬高吨公里成本（口径详见「价格模型」）。</p>
             </div>
             <div class="card" style="margin-top:14px">
               <h3 style="margin-top:0">三、成本拆解明细</h3>
@@ -453,7 +458,7 @@
       <!-- ================= 模块3 成本参数库 ================= -->
       <section id="tab-params" role="tabpanel" hidden>
         <h1>成本参数库 · 价格模型参数</h1>
-        <p class="lede">以下均为北京门店配送的合理示例值，不是真实市场成交价，也不是任何一家公司的底价。改任意参数，报价计算器、行情区间、典型线路同步重算。各车型「额定载重」为示例值（蓝牌合规口径），用于重量装载率与吨公里 / 公斤指标，请按车辆实际核定载质量修改。</p>
+        <p class="lede">以下均为北京门店配送的合理示例值，不是真实市场成交价，也不是任何一家公司的底价。改任意参数，报价计算器、行情区间、典型线路同步重算。装载标准：4.2 米车型按门店配送口径统一为额定载重 2500kg、额定容积 7 m³，体积优先、重量作参考；新能源微面（500kg / 4.5 m³）与 6.8 厢式（8000kg / 38 m³）的载重与容积为示例值。额定载重用于重量装载率与吨公里 / 公斤指标，额定容积用于体积装载率，均可按实际车辆修改。</p>
         <div class="card" style="margin:12px 0">
           <div class="form-grid" style="max-width:520px">
             <div class="field" style="margin-bottom:0"><label for="p-days">每月摊销 / 计薪天数（天）</label>
@@ -694,12 +699,12 @@
     /* ================= 数据（与 Excel 示例参数一致） ================= */
     var VEHICLES = ['新能源微面','新能源4.2厢式','燃油4.2厢式','6.8厢式','4.2冷藏','新能源4.2冷藏'];
     var params = {
-      '新能源微面':   {rent:2800, ins:450, driver:7500, etype:'电',   cons:32, eprice:1.2, maint:0.12, tire:0.08, point:15, wait:30, capacity:500,  note:'载方约4-5方，小店补货'},
-      '新能源4.2厢式':{rent:4500, ins:650, driver:8500, etype:'电',   cons:38, eprice:1.2, maint:0.18, tire:0.12, point:20, wait:35, capacity:1500, note:'门店配送主力车型，不限行'},
-      '燃油4.2厢式':  {rent:3800, ins:700, driver:8500, etype:'柴油', cons:18, eprice:7.5, maint:0.25, tire:0.14, point:20, wait:35, capacity:1500, note:'五环内货车限行，需通行证'},
-      '6.8厢式':     {rent:6500, ins:900, driver:9500, etype:'柴油', cons:24, eprice:7.5, maint:0.32, tire:0.20, point:25, wait:40, capacity:8000, note:'大方量/多点串点，限行更严'},
-      '4.2冷藏':     {rent:5800, ins:750, driver:8800, etype:'柴油', cons:20, eprice:7.5, maint:0.28, tire:0.14, point:22, wait:35, capacity:1500, note:'含冷机油耗与维保溢价'},
-      '新能源4.2冷藏':{rent:6200, ins:750, driver:8800, etype:'电',   cons:45, eprice:1.2, maint:0.22, tire:0.12, point:22, wait:35, capacity:1300, note:'新能源冷链，不限行；冷机耗电计入能耗；额定载重因电池与冷机自重下调'}
+      '新能源微面':   {rent:2800, ins:450, driver:7500, etype:'电',   cons:32, eprice:1.2, maint:0.12, tire:0.08, point:15, wait:30, capacity:500,  volume:4.5, note:'示例值：500kg / 4.5 m³，小店补货'},
+      '新能源4.2厢式':{rent:4500, ins:650, driver:8500, etype:'电',   cons:38, eprice:1.2, maint:0.18, tire:0.12, point:20, wait:35, capacity:2500, volume:7, note:'门店配送主力车型，不限行；装载标准 2.5吨/7立方，体积优先'},
+      '燃油4.2厢式':  {rent:3800, ins:700, driver:8500, etype:'柴油', cons:18, eprice:7.5, maint:0.25, tire:0.14, point:20, wait:35, capacity:2500, volume:7, note:'五环内货车限行，需通行证；装载标准 2.5吨/7立方，体积优先'},
+      '6.8厢式':     {rent:6500, ins:900, driver:9500, etype:'柴油', cons:24, eprice:7.5, maint:0.32, tire:0.20, point:25, wait:40, capacity:8000, volume:38, note:'示例值：8000kg / 38 m³，大方量/多点串点，限行更严'},
+      '4.2冷藏':     {rent:5800, ins:750, driver:8800, etype:'柴油', cons:20, eprice:7.5, maint:0.28, tire:0.14, point:22, wait:35, capacity:2500, volume:7, note:'含冷机油耗与维保溢价；装载标准 2.5吨/7立方，体积优先'},
+      '新能源4.2冷藏':{rent:6200, ins:750, driver:8800, etype:'电',   cons:45, eprice:1.2, maint:0.22, tire:0.12, point:22, wait:35, capacity:2500, volume:7, note:'新能源冷链，不限行；冷机耗电计入能耗；装载标准 2.5吨/7立方，体积优先'}
     };
     /* 区域/限行系数说明：现有模型全车型共用同一张 coef.region 表（五环内 1.15 / 五环-六环 1.05 / 六环外 1.00），不按车型另设限行加价；「新能源4.2冷藏」与「新能源4.2厢式」同档处理——同为新能源、不限行，共用该表，不吃燃油车的限行加价。 */
     var days = 26;
@@ -712,7 +717,7 @@
     };
     var calc = {vehicle:'新能源4.2厢式', km:35, points:6, multi:true, pointFee:20, freeWait:30, actualWait:50,
       waitPrice:35, load:'司机帮卸', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:80,
-      empty:true, toll:20, margin:15, vat:9, taxIncl:true, monthlyTrips:22, tripsPerDay:1, mgmt:10, cargoKg:1200};
+      empty:true, toll:20, margin:15, vat:9, taxIncl:true, monthlyTrips:22, tripsPerDay:1, mgmt:10, cargoKg:1200, cargoM3:5.0};
 
     var LALA_MAP = {'新能源微面':'小面包车','新能源4.2厢式':'中货车','燃油4.2厢式':'中货车','6.8厢式':'6.8米大货车','4.2冷藏':null,'新能源4.2冷藏':null};
     var LALA_VEHICLES = ['小面包车','中面包车','小货车','中货车','6.8米大货车'];
@@ -734,9 +739,9 @@
     var marketAsm = {coef:1.08, mgmt:10, toll:20, points:6.5};
     var lineAsm = {margin:15, mgmt:10};
     var LINES = [
-      {name:'线路 1 · 大兴仓 → 五环内商圈', vehicle:'新能源4.2厢式', km:25, points:8, region:'五环内',   toll:15, cargoKg:1000},
-      {name:'线路 2 · 通州仓 → 朝阳门店群', vehicle:'新能源4.2厢式', km:35, points:6, region:'五环-六环', toll:20, cargoKg:1200},
-      {name:'线路 3 · 房山仓 → 郊区门店',   vehicle:'燃油4.2厢式',   km:55, points:4, region:'六环外',   toll:30, cargoKg:900}
+      {name:'线路 1 · 大兴仓 → 五环内商圈', vehicle:'新能源4.2厢式', km:25, points:8, region:'五环内',   toll:15, cargoKg:1000, cargoM3:6.0},
+      {name:'线路 2 · 通州仓 → 朝阳门店群', vehicle:'新能源4.2厢式', km:35, points:6, region:'五环-六环', toll:20, cargoKg:1200, cargoM3:5.0},
+      {name:'线路 3 · 房山仓 → 郊区门店',   vehicle:'燃油4.2厢式',   km:55, points:4, region:'六环外',   toll:30, cargoKg:900,  cargoM3:4.0}
     ];
 
     /* ================= 工具 ================= */
@@ -787,6 +792,9 @@
       var capKg = p.capacity || 0;
       var cargoKg = isFinite(calc.cargoKg) ? calc.cargoKg : 0;
       var hasCargo = cargoKg > 0;
+      var capM3 = p.volume || 0;
+      var cargoM3 = isFinite(calc.cargoM3) ? calc.cargoM3 : 0;
+      var hasVol = cargoM3 > 0;
       var tonKm = hasCargo ? cargoKg/1000 * calc.km : 0;
       return {p:p, dc:dc, rt:rt, totalKm:totalKm, vehTrip:vehTrip, drvTrip:drvTrip, energy:energy, maint:maint,
         loadFee:loadFee, direct:direct, multiFee:multiFee, waitFee:waitFee, pc:pc, rc:rc, ec:ec, lc:lc, cc:cc,
@@ -795,6 +803,8 @@
         perPoint: calc.points>0 ? suggest/calc.points : 0, perKm: calc.km>0 ? suggest/calc.km : 0,
         monthSuggest: suggest*calc.monthlyTrips, monthFloor: floor*calc.monthlyTrips,
         capacity:capKg, cargoKg:cargoKg, hasCargo:hasCargo, loadedKm:calc.km, tonKm:tonKm,
+        volume:capM3, cargoM3:cargoM3, hasVol:hasVol,
+        volRate: (capM3>0 && hasVol) ? cargoM3/capM3 : null,
         weightRate: (capKg>0 && hasCargo) ? cargoKg/capKg : null,
         vehKmFloor: totalKm>0 ? floor/totalKm : null, vehKmSuggest: totalKm>0 ? suggest/totalKm : null,
         tonKmFloor: tonKm>0 ? floor/tonKm : null, tonKmSuggest: tonKm>0 ? suggest/tonKm : null,
@@ -824,10 +834,13 @@
       var suggest = o.margin >= 100 ? 0 : floor / (1 - o.margin/100);
       var cargo = isFinite(o.cargoKg) ? o.cargoKg : 0;
       var tonKm = cargo > 0 ? cargo/1000 * o.km : 0;
+      var capM3f = (params[o.vehicle] && params[o.vehicle].volume) || 0;
+      var cargoM3f = isFinite(o.cargoM3) ? o.cargoM3 : 0;
       return {floor:floor, market:market, suggest:suggest,
         perPoint: o.points>0 ? suggest/o.points : 0, perKm: o.km>0 ? suggest/o.km : 0,
         monthSuggest: suggest * o.monthlyTrips,
-        totalKm:totalKm, cargoKg:cargo, tonKm:tonKm,
+        totalKm:totalKm, cargoKg:cargo, tonKm:tonKm, cargoM3:cargoM3f,
+        volRate: (capM3f>0 && cargoM3f>0) ? cargoM3f/capM3f : null,
         perVehKm: totalKm>0 ? suggest/totalKm : null,
         perTonKm: tonKm>0 ? suggest/tonKm : null,
         perKg: cargo>0 ? suggest/cargo : null};
@@ -880,6 +893,7 @@
       var wrap = $('param-cards'); wrap.innerHTML = '';
       VEHICLES.forEach(function(v){
         var p = params[v], dc = dayCosts(v);
+        var is42 = v.indexOf('4.2') >= 0;
         var card = document.createElement('div'); card.className = 'card';
         card.innerHTML =
           '<div class="veh-head"><h3 style="margin:0">' + esc(v) + '</h3><span class="tiny">' + esc(p.note) + '</span></div>' +
@@ -891,7 +905,8 @@
           pf(v,'cons','百公里能耗（kWh 或 L）',p.cons,0.5) + pf(v,'eprice','能源单价（元）',p.eprice,0.1) +
           pf(v,'maint','维保（元/km）',p.maint,0.01) + pf(v,'tire','轮胎（元/km）',p.tire,0.01) +
           pf(v,'point','默认单点作业费（元/点）',p.point,1) + pf(v,'wait','等待单价（元/小时）',p.wait,1) +
-          pf(v,'capacity','额定载重（kg，示例·蓝牌合规口径，可改）',p.capacity,50) +
+          pf(v,'capacity', is42 ? '额定载重（kg）· 门店配送装载标准：2.5吨/7立方，体积优先' : '额定载重（kg，示例值，可改）',p.capacity,50) +
+          pf(v,'volume', is42 ? '额定容积（m³）· 门店配送装载标准：7立方，体积优先' : '额定容积（m³，示例值，可改）',p.volume,0.5) +
           '</div>' +
           '<div class="kv"><span>车辆日固定成本（元/天）</span><b class="num outval" data-dayveh="' + esc(v) + '">' + money(dc.veh) + '</b></div>' +
           '<div class="kv"><span>司机日成本（元/天）</span><b class="num outval" data-daydrv="' + esc(v) + '">' + money(dc.drv) + '</b></div>';
@@ -1037,12 +1052,21 @@
       setText('u-vehkmtotal', plain(cc.totalKm,1) + ' km');
       setText('u-loadedkm', plain(cc.loadedKm,1) + ' km');
       setText('u-cargocap', plain(cc.cargoKg,0) + ' kg / ' + plain(cc.capacity,0) + ' kg');
-      var over = cc.weightRate !== null && cc.weightRate > 1;
-      setText('u-weightrate', cc.weightRate === null ? '—' : plain(cc.weightRate*100,1) + '%' + (over ? '（超载）' : ''));
-      var wrEl = $('u-weightrate'); if(wrEl) wrEl.style.color = over ? 'var(--danger)' : '';
+      setText('u-volcap', plain(cc.cargoM3,1) + ' m³ / ' + plain(cc.volume,1) + ' m³');
+      var volOver = cc.volRate !== null && cc.volRate > 1;
+      setText('u-volrate', cc.volRate === null ? '填体积后计算' : plain(cc.volRate*100,1) + '%' + (volOver ? '（超方）' : ''));
+      var vrEl = $('u-volrate'); if(vrEl) vrEl.style.color = volOver ? 'var(--danger)' : '';
+      var wOver = cc.weightRate !== null && cc.weightRate > 1;
+      setText('u-weightrate', cc.weightRate === null ? '—' : plain(cc.weightRate*100,1) + '%' + (wOver ? '（超过2.5吨参考线）' : ''));
+      var wrEl = $('u-weightrate'); if(wrEl) wrEl.style.color = wOver ? 'var(--warn-ink)' : '';
+      var vvEl = $('c-vol-warn');
+      if(vvEl){
+        if(volOver){ vvEl.hidden = false; vvEl.textContent = '⚠ 超方：载货体积 ' + plain(cc.cargoM3,1) + ' m³ 已超过该车型额定容积 ' + plain(cc.volume,1) + ' m³（体积装载率 ' + plain(cc.volRate*100,1) + '%），请换更大车型或减货分趟'; }
+        else { vvEl.hidden = true; vvEl.textContent = ''; }
+      }
       var cwEl = $('c-cargo-warn');
       if(cwEl){
-        if(over){ cwEl.hidden = false; cwEl.textContent = '⚠ 超载：货重 ' + plain(cc.cargoKg,0) + ' kg 已超过该车型额定载重 ' + plain(cc.capacity,0) + ' kg（重量装载率 ' + plain(cc.weightRate*100,1) + '%），请换更大车型或减货分趟'; }
+        if(wOver){ cwEl.hidden = false; cwEl.textContent = '提示：货重 ' + plain(cc.cargoKg,0) + ' kg，重量装载率 ' + plain(cc.weightRate*100,1) + '%，重量超过2.5吨参考线，请核对（门店配送以体积装载为主，重量仅作参考）'; }
         else { cwEl.hidden = true; cwEl.textContent = ''; }
       }
       setText('u-vehkmc-floor', cc.vehKmFloor === null ? '—' : money(cc.vehKmFloor));
@@ -1205,7 +1229,7 @@
         var sug = lineAsm.margin >= 100 ? 0 : full / (1 - lineAsm.margin/100);
         lc2 += '<div class="card" style="margin-bottom:14px"><div class="veh-head"><h3 style="margin:0">' + esc(L.name) + '</h3>' +
           '<button class="btn ghost sm" data-line="' + idx + '">带入计算器试算 →</button></div>' +
-          '<p class="small">' + esc(L.vehicle) + ' · 单程 ' + L.km + ' km · ' + L.points + ' 个点 · 平峰 / ' + esc(L.region) + ' / 月度框架 · 装载率 80% · 返程空驶 · 货重 ' + L.cargoKg + ' kg（示例）</p>' +
+          '<p class="small">' + esc(L.vehicle) + ' · 单程 ' + L.km + ' km · ' + L.points + ' 个点 · 平峰 / ' + esc(L.region) + ' / 月度框架 · 装载率 80% · 返程空驶 · 货重 ' + L.cargoKg + ' kg（示例） · 体积 ' + L.cargoM3 + ' m³（示例）</p>' +
           '<div class="kv"><span>固定+司机 / 趟</span><b class="num">' + money(fixed) + '</b></div>' +
           '<div class="kv"><span>能耗 + 维保轮胎</span><b class="num">' + money(energyMaint) + '</b></div>' +
           '<div class="kv"><span>多点费 + 路桥（' + money0(L.toll) + '）+ 装卸</span><b class="num">' + money(multiEtc) + '</b></div>' +
@@ -1215,6 +1239,8 @@
           '<div class="kv"><span>车公里成本（底线价口径）</span><b class="num">' + money(full/totalKm) + ' /车公里</b></div>' +
           '<div class="kv"><span>吨公里成本（底线价口径）</span><b class="num">' + money(full/(L.cargoKg/1000*L.km)) + ' /吨公里</b></div>' +
           '<div class="kv"><span>公斤成本（底线价口径）</span><b class="num">' + money(full/L.cargoKg) + ' /公斤</b></div>' +
+          '<div class="kv"><span>体积装载率 · 主指标（体积 ' + L.cargoM3 + ' m³ ÷ 额定容积 ' + p.volume + ' m³）</span><b class="num">' + plain(L.cargoM3/p.volume*100,1) + '%</b></div>' +
+          '<div class="kv"><span>重量装载率 · 参考（货重 ÷ 额定载重 ' + p.capacity + ' kg）</span><b class="num">' + plain(L.cargoKg/p.capacity*100,1) + '%</b></div>' +
           '<div class="price-cards" style="margin-bottom:0">' +
           '<div class="pcard floor"><div class="k">成本底线价</div><div class="v num" style="font-size:26px">' + money(full) + '</div></div>' +
           '<div class="pcard market"><div class="k">市场参考价</div><div class="v num" style="font-size:26px">' + money(mkt) + '</div></div>' +
@@ -1229,7 +1255,7 @@
           calc.pointFee = params[L.vehicle].point; calc.waitPrice = params[L.vehicle].wait;
           calc.freeWait = 30; calc.actualWait = 30; calc.load = '司机帮卸';
           calc.period = '平峰'; calc.region = L.region; calc.coop = '月度框架';
-          calc.loadRate = 80; calc.empty = true; calc.toll = L.toll; calc.cargoKg = L.cargoKg;
+          calc.loadRate = 80; calc.empty = true; calc.toll = L.toll; calc.cargoKg = L.cargoKg; calc.cargoM3 = L.cargoM3;
           calc.margin = lineAsm.margin; calc.mgmt = lineAsm.mgmt;
           syncCalcForm(); update(); showTab('calc');
           window.scrollTo({top:0, behavior:'smooth'});
@@ -1250,7 +1276,7 @@
       $('c-loadrate').value = calc.loadRate; $('c-toll').value = calc.toll; $('c-margin').value = calc.margin;
       $('c-vat').value = calc.vat; $('c-taxmode').value = calc.taxIncl ? '1' : '0';
       $('c-monthtrips').value = calc.monthlyTrips; $('c-tripsday').value = calc.tripsPerDay;
-      $('c-mgmt').value = calc.mgmt; $('c-empty').checked = calc.empty; $('c-cargokg').value = calc.cargoKg;
+      $('c-mgmt').value = calc.mgmt; $('c-empty').checked = calc.empty; $('c-cargokg').value = calc.cargoKg; $('c-cargom3').value = calc.cargoM3;
     }
     function bindCalc(){
       var vsel = $('c-vehicle');
@@ -1264,7 +1290,7 @@
       });
       var numBind = [['c-km','km'],['c-points','points'],['c-pointfee','pointFee'],['c-freewait','freeWait'],
         ['c-actualwait','actualWait'],['c-waitprice','waitPrice'],['c-loadrate','loadRate'],['c-toll','toll'],
-        ['c-margin','margin'],['c-vat','vat'],['c-monthtrips','monthlyTrips'],['c-tripsday','tripsPerDay'],['c-mgmt','mgmt'],['c-cargokg','cargoKg']];
+        ['c-margin','margin'],['c-vat','vat'],['c-monthtrips','monthlyTrips'],['c-tripsday','tripsPerDay'],['c-mgmt','mgmt'],['c-cargokg','cargoKg'],['c-cargom3','cargoM3']];
       numBind.forEach(function(pair){
         $(pair[0]).addEventListener('input', function(){ calc[pair[1]] = num(this.value, 0); update(); });
       });
@@ -1363,6 +1389,7 @@
       toll:['路桥停车','路桥停车费','路桥费','过路费','停车费','路桥','toll'],
       existing:['现有报价','实际成交价','成交价','现有价','现价','报价','existing','currentprice'],
       cargoKg:['货重kg','货重','重量','公斤数','单趟载货重量','载货重量','货物重量','cargokg','weightkg','weight'],
+      cargoM3:['体积m3','体积','方数','立方','载货体积','单趟载货体积','货物体积','体积立方','cargom3','volume','m3'],
       monthlyTrips:['月趟次','月趟数','monthlytrips','trips']
     };
     function normHeader(h){ return String(h||'').trim().toLowerCase().replace(/[\s　（）()【】%]/g,''); }
@@ -1438,6 +1465,8 @@
       var ex = parseFloat(o.existing); row.existing = isFinite(ex) ? ex : null;
       var cg = parseFloat(o.cargoKg); row.cargoKg = isFinite(cg) && cg > 0 ? cg : null;
       if(o.cargoKg && row.cargoKg === null) notes.push('货重「' + o.cargoKg + '」未识别，单位指标不计算');
+      var cm3 = parseFloat(o.cargoM3); row.cargoM3 = isFinite(cm3) && cm3 > 0 ? cm3 : null;
+      if(o.cargoM3 && row.cargoM3 === null) notes.push('体积「' + o.cargoM3 + '」未识别，体积装载率不计算');
       var mt = parseFloat(o.monthlyTrips); row.monthlyTrips = isFinite(mt) && mt > 0 ? mt : 22; if(!isFinite(mt)) notes.push('月趟次默认22');
       row.notes = notes;
       /* 校验 */
@@ -1456,7 +1485,7 @@
         var p = params[row.vehicle];
         row.result = computeFor({vehicle:row.vehicle, km:row.km, points:row.points, pointFee:p.point, waitPrice:p.wait,
           freeWait:30, actualWait:row.wait, load:'司机帮卸', period:row.period, region:row.region, coop:row.coop,
-          loadRate:row.loadRate, empty:row.empty, toll:row.toll, cargoKg:row.cargoKg, margin:15, mgmt:10, monthlyTrips:row.monthlyTrips, tripsPerDay:1});
+          loadRate:row.loadRate, empty:row.empty, toll:row.toll, cargoKg:row.cargoKg, cargoM3:row.cargoM3, margin:15, mgmt:10, monthlyTrips:row.monthlyTrips, tripsPerDay:1});
         if(row.existing !== null && row.result.suggest > 0){
           row.dev = row.existing - row.result.suggest;
           row.devPct = row.dev / row.result.suggest;
@@ -1472,7 +1501,7 @@
     function renderImport(){
       var body = $('imp-body'), sum = $('imp-summary');
       if(importRows.length === 0){
-        body.innerHTML = '<tr><td colspan="18" class="small">暂无数据</td></tr>';
+        body.innerHTML = '<tr><td colspan="19" class="small">暂无数据</td></tr>';
         sum.innerHTML = '<p class="small" style="margin:0">暂无导入数据。先上传文件、粘贴数据，或点上方「载入示例数据」立刻看效果。</p>';
         return;
       }
@@ -1480,7 +1509,7 @@
       importRows.forEach(function(row, i){
         if(row.error){
           html += '<tr class="row-err"><td>' + (i+1) + '</td><td>' + esc(row.name||'（无名称）') + '</td><td>' + esc(row.vehicleRaw||'') + '</td>' +
-            '<td class="n">' + esc(String(row.kmRaw||'')) + ' / ' + esc(String(row.pointsRaw||'')) + '</td><td colspan="13">⚠ 校验失败，已跳过计价：' + esc(row.error) + '</td><td>—</td></tr>';
+            '<td class="n">' + esc(String(row.kmRaw||'')) + ' / ' + esc(String(row.pointsRaw||'')) + '</td><td colspan="14">⚠ 校验失败，已跳过计价：' + esc(row.error) + '</td><td>—</td></tr>';
           return;
         }
         var r = row.result;
@@ -1494,6 +1523,7 @@
           '<td class="n">' + (r.perVehKm === null ? '—' : money(r.perVehKm)) + '</td>' +
           '<td class="n">' + (r.perTonKm === null ? '—' : money(r.perTonKm)) + '</td>' +
           '<td class="n">' + (r.perKg === null ? '—' : money(r.perKg)) + '</td>' +
+          '<td class="n">' + (r.volRate === null || r.volRate === undefined ? '—' : plain(r.volRate*100,1) + '%') + '</td>' +
           '<td class="n">' + money(r.monthSuggest) + '</td>' +
           '<td class="n">' + (row.dev===null?'—':((row.dev>=0?'+':'−') + plain(Math.abs(row.dev),2) + '<br>' + pctSigned(row.devPct))) + '</td>' +
           '<td><span class="diag-chip ' + row.diagCls + '">' + esc(row.diag) + '</span></td>' +
@@ -1510,6 +1540,7 @@
           calc.period = row.period; calc.region = row.region; calc.coop = row.coop;
           calc.loadRate = row.loadRate; calc.empty = row.empty; calc.toll = row.toll;
           if(row.cargoKg) calc.cargoKg = row.cargoKg;
+          if(row.cargoM3) calc.cargoM3 = row.cargoM3;
           calc.margin = 15; calc.mgmt = 10; calc.monthlyTrips = row.monthlyTrips; calc.tripsPerDay = 1;
           syncCalcForm(); update(); showTab('calc'); window.scrollTo({top:0, behavior:'smooth'});
         });
@@ -1555,11 +1586,11 @@
 
     /* 模板下载：表头 + 3 行示例（与典型线路一致） */
     $('imp-template').addEventListener('click', function(){
-      var head = ['线路名称','起点','终点','车型','单程里程km','配送点位数','时段','区域','合作类型','装载率%','返程空驶','实际等待分钟','路桥停车','现有报价','货重kg','月趟次'];
+      var head = ['线路名称','起点','终点','车型','单程里程km','配送点位数','时段','区域','合作类型','装载率%','返程空驶','实际等待分钟','路桥停车','现有报价','货重kg','体积m3','月趟次'];
       var rows = [
-        ['大兴仓→五环内商圈','大兴仓','五环内商圈','新能源4.2厢式',25,8,'平峰','五环内','月度框架',80,'是',30,15,'',1000,22],
-        ['通州仓→朝阳门店群','通州仓','朝阳门店群','新能源4.2厢式',35,6,'平峰','五环-六环','月度框架',80,'是',50,20,'',1200,22],
-        ['房山仓→郊区门店','房山仓','郊区门店','燃油4.2厢式',55,4,'平峰','六环外','月度框架',80,'是',30,30,'',900,22]
+        ['大兴仓→五环内商圈','大兴仓','五环内商圈','新能源4.2厢式',25,8,'平峰','五环内','月度框架',80,'是',30,15,'',1000,6,22],
+        ['通州仓→朝阳门店群','通州仓','朝阳门店群','新能源4.2厢式',35,6,'平峰','五环-六环','月度框架',80,'是',50,20,'',1200,5,22],
+        ['房山仓→郊区门店','房山仓','郊区门店','燃油4.2厢式',55,4,'平峰','六环外','月度框架',80,'是',30,30,'',900,4,22]
       ];
       var csv = '﻿' + [head].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
       downloadBlob(csv, '门店配送导入模板.csv');
@@ -1567,11 +1598,11 @@
     /* 示例数据：5 行，含 1 条明显偏高、1 条低于底线 */
     $('imp-demo').addEventListener('click', function(){
       var demo = [
-        {name:'大兴仓→五环内商圈', from:'大兴仓', to:'五环内商圈', vehicle:'新能源4.2厢式', km:'25', points:'8', period:'平峰', region:'五环内', coop:'月度框架', loadRate:'80', empty:'是', wait:'30', toll:'15', existing:'1250', cargoKg:'1000', monthlyTrips:'22'},
-        {name:'通州仓→朝阳门店群', from:'通州仓', to:'朝阳门店群', vehicle:'新能源4.2厢式', km:'35', points:'6', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:'80', empty:'是', wait:'50', toll:'20', existing:'1100', cargoKg:'1200', monthlyTrips:'22'},
-        {name:'房山仓→郊区门店', from:'房山仓', to:'郊区门店', vehicle:'燃油4.2厢式', km:'55', points:'4', period:'平峰', region:'六环外', coop:'月度框架', loadRate:'80', empty:'是', wait:'30', toll:'30', existing:'1900', cargoKg:'900', monthlyTrips:'22'},
-        {name:'顺义仓→五环内门店群', from:'顺义仓', to:'五环内门店群', vehicle:'新能源微面', km:'18', points:'5', period:'平峰', region:'五环内', coop:'月度框架', loadRate:'80', empty:'是', wait:'40', toll:'10', existing:'600', cargoKg:'400', monthlyTrips:'22'},
-        {name:'亦庄仓→大兴门店群', from:'亦庄仓', to:'大兴门店群', vehicle:'新能源4.2厢式', km:'30', points:'7', period:'早高峰', region:'五环-六环', coop:'月度框架', loadRate:'80', empty:'是', wait:'', toll:'20', existing:'', cargoKg:'1100', monthlyTrips:'22'}
+        {name:'大兴仓→五环内商圈', from:'大兴仓', to:'五环内商圈', vehicle:'新能源4.2厢式', km:'25', points:'8', period:'平峰', region:'五环内', coop:'月度框架', loadRate:'80', empty:'是', wait:'30', toll:'15', existing:'1250', cargoKg:'1000', cargoM3:'6', monthlyTrips:'22'},
+        {name:'通州仓→朝阳门店群', from:'通州仓', to:'朝阳门店群', vehicle:'新能源4.2厢式', km:'35', points:'6', period:'平峰', region:'五环-六环', coop:'月度框架', loadRate:'80', empty:'是', wait:'50', toll:'20', existing:'1100', cargoKg:'1200', cargoM3:'5', monthlyTrips:'22'},
+        {name:'房山仓→郊区门店', from:'房山仓', to:'郊区门店', vehicle:'燃油4.2厢式', km:'55', points:'4', period:'平峰', region:'六环外', coop:'月度框架', loadRate:'80', empty:'是', wait:'30', toll:'30', existing:'1900', cargoKg:'900', cargoM3:'4', monthlyTrips:'22'},
+        {name:'顺义仓→五环内门店群', from:'顺义仓', to:'五环内门店群', vehicle:'新能源微面', km:'18', points:'5', period:'平峰', region:'五环内', coop:'月度框架', loadRate:'80', empty:'是', wait:'40', toll:'10', existing:'600', cargoKg:'400', cargoM3:'2', monthlyTrips:'22'},
+        {name:'亦庄仓→大兴门店群', from:'亦庄仓', to:'大兴门店群', vehicle:'新能源4.2厢式', km:'30', points:'7', period:'早高峰', region:'五环-六环', coop:'月度框架', loadRate:'80', empty:'是', wait:'', toll:'20', existing:'', cargoKg:'1100', cargoM3:'5', monthlyTrips:'22'}
       ];
       importRows = demo.map(normalizeRow); recalcImport();
       impMsg('已载入示例数据 5 行：含 1 条明显偏高（房山线路现有报价 ¥1,900）、1 条低于底线（顺义线路现有报价 ¥600），第 5 行未填等待与现有报价，已按默认值估算并在备注注明。', false);
@@ -1589,13 +1620,13 @@
     $('imp-clear').addEventListener('click', function(){ importRows = []; renderImport(); impMsg('', false); });
     $('imp-export').addEventListener('click', function(){
       if(!importRows.length){ impMsg('暂无结果可导出：先导入或载入示例数据。', true); return; }
-      var head = ['线路名称','起点','终点','车型','单程里程km','配送点位数','时段','区域','合作类型','装载率%','返程空驶','实际等待分钟','路桥停车','月趟次','现有报价','货重kg','成本底线价','市场参考价','建议推荐价','每点均价','每公里价','元/车公里(建议价)','元/吨公里(建议价)','元/公斤(建议价)','包月推荐价','偏差额','偏差%','诊断','备注/错误'];
+      var head = ['线路名称','起点','终点','车型','单程里程km','配送点位数','时段','区域','合作类型','装载率%','返程空驶','实际等待分钟','路桥停车','月趟次','现有报价','货重kg','体积m3','成本底线价','市场参考价','建议推荐价','每点均价','每公里价','元/车公里(建议价)','元/吨公里(建议价)','元/公斤(建议价)','体积装载率','包月推荐价','偏差额','偏差%','诊断','备注/错误'];
       var lines = [head.map(csvCell).join(',')];
       importRows.forEach(function(row){
         var base = [row.name, row.from, row.to, row.error ? row.vehicleRaw : row.vehicle, isFinite(row.km)?row.km:row.kmRaw, isFinite(row.points)?row.points:row.pointsRaw,
-          row.period, row.region, row.coop, row.loadRate, row.empty?'是':'否', row.wait, row.toll, row.monthlyTrips, row.existing===null?'':row.existing.toFixed(2), row.cargoKg===null?'':row.cargoKg];
-        if(row.error){ lines.push(base.concat(['','','','','','','','','','','','', '校验失败：' + row.error]).map(csvCell).join(',')); }
-        else { var r = row.result; lines.push(base.concat([r.floor.toFixed(2), r.market.toFixed(2), r.suggest.toFixed(2), r.perPoint.toFixed(2), r.perKm.toFixed(2), r.perVehKm===null?'':r.perVehKm.toFixed(2), r.perTonKm===null?'':r.perTonKm.toFixed(2), r.perKg===null?'':r.perKg.toFixed(2), r.monthSuggest.toFixed(2),
+          row.period, row.region, row.coop, row.loadRate, row.empty?'是':'否', row.wait, row.toll, row.monthlyTrips, row.existing===null?'':row.existing.toFixed(2), row.cargoKg===null?'':row.cargoKg, row.cargoM3===null?'':row.cargoM3];
+        if(row.error){ lines.push(base.concat(['','','','','','','','','','','','','', '校验失败：' + row.error]).map(csvCell).join(',')); }
+        else { var r = row.result; lines.push(base.concat([r.floor.toFixed(2), r.market.toFixed(2), r.suggest.toFixed(2), r.perPoint.toFixed(2), r.perKm.toFixed(2), r.perVehKm===null?'':r.perVehKm.toFixed(2), r.perTonKm===null?'':r.perTonKm.toFixed(2), r.perKg===null?'':r.perKg.toFixed(2), (r.volRate===null||r.volRate===undefined)?'':(r.volRate*100).toFixed(1)+'%', r.monthSuggest.toFixed(2),
           row.dev===null?'':row.dev.toFixed(2), row.devPct===null?'':(row.devPct*100).toFixed(1)+'%', row.diag, row.notes.join('；')]).map(csvCell).join(',')); }
       });
       var d = new Date(); var ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');

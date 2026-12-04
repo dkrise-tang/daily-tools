@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>城配报价体系 · 报价不再拍脑袋</title>
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --surface2:#eef1f5;
+  --ink:#16202e; --ink2:#3d4a5c; --muted:#6b7a8d;
+  --line:#dde3ea;
+  --navy:#0f2a44; --navy2:#16395c;
+  --accent:#d9480f; --accent-bg:#fff1e8;
+  --teal:#0b6e5d; --teal-bg:#e6f4f0;
+  --gold:#b7791f;
+  --radius:14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e141c; --surface:#18222f; --surface2:#1e2b3c;
+    --ink:#eef2f7; --ink2:#c3cedb; --muted:#8fa0b5;
+    --line:#2a3a4f;
+    --navy:#0a1c30; --navy2:#12293f;
+    --accent:#ff7a3c; --accent-bg:#33200f;
+    --teal:#3ec9a7; --teal-bg:#12332b;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+h1,h2,h3{line-height:1.25;margin:0}
+p{margin:0}
+section{padding:44px 0}
+.sec-head{margin-bottom:22px}
+.sec-head h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.sec-head p{color:var(--ink2);margin-top:6px;font-size:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 28px;border-radius:10px;font-size:18px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:active{opacity:.85}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+/* HERO */
+.hero{background:var(--navy);color:#fff;padding:52px 0 48px}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#ffd9c2;font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;margin-bottom:18px}
+.hero h1{font-size:42px;font-weight:900;letter-spacing:-.02em}
+.hero .sub{margin-top:16px;font-size:19px;line-height:1.6;color:#d7e2ee;max-width:640px}
+.hero .sub strong{color:#fff}
+.hero-actions{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero-note{font-size:14px;color:#9db2c8}
+.hero-stats{margin-top:36px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:640px}
+.hero-stats div{border-top:2px solid rgba(255,255,255,.25);padding-top:10px}
+.hero-stats b{display:block;font-size:22px}
+.hero-stats span{font-size:14px;color:#9db2c8}
+/* PAIN */
+.pain-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pain{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.pain .n{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.08em}
+.pain h3{font-size:18px;margin:6px 0 6px}
+.pain p{color:var(--ink2);font-size:15.5px}
+/* SELL */
+.sell-list{display:grid;gap:12px}
+.sell{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;align-items:flex-start}
+.sell .ic{flex:0 0 44px;width:44px;height:44px;border-radius:10px;background:var(--teal-bg);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.sell h3{font-size:18px}
+.sell p{color:var(--ink2);font-size:15.5px;margin-top:2px}
+/* DEMO */
+.demo{background:var(--navy);border-radius:18px;padding:28px;color:#fff}
+.demo .warn{display:inline-block;background:#ffb020;color:#1a1200;font-size:14px;font-weight:800;padding:4px 12px;border-radius:6px;margin-bottom:16px}
+.demo h3{font-size:20px}
+.demo .cond{color:#b9cbdd;font-size:15.5px;margin-top:4px}
+.demo-nums{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.demo-nums .box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:18px}
+.demo-nums .box span{font-size:14px;color:#9db2c8;display:block}
+.demo-nums .box b{font-size:32px;font-weight:900;letter-spacing:-.01em}
+.demo-nums .box b em{font-style:normal;font-size:18px;font-weight:700}
+.demo-nums .box.hot b{color:#ffb08a}
+.demo-sub{margin-top:18px;border-top:1px solid rgba(255,255,255,.16);padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.demo-sub div span{font-size:14px;color:#9db2c8;display:block}
+.demo-sub div b{font-size:22px}
+/* PRICING */
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
+.plan{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:26px 22px;display:flex;flex-direction:column;position:relative}
+.plan.hot{border-color:var(--accent);border-width:2px;box-shadow:0 10px 30px rgba(217,72,15,.14)}
+.plan .badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-size:13.5px;font-weight:800;padding:5px 14px;border-radius:999px;white-space:nowrap}
+.plan h3{font-size:19px}
+.plan .for{color:var(--muted);font-size:14.5px;margin-top:2px;min-height:44px}
+.plan .price{margin:14px 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.plan .price b{font-size:40px;font-weight:900;letter-spacing:-.02em}
+.plan .price .unit{color:var(--muted);font-size:15px}
+.plan .was{color:var(--muted);font-size:14.5px}
+.plan .was s{color:var(--accent);font-weight:700}
+.plan ul{list-style:none;margin:18px 0 22px;padding:0;display:grid;gap:9px}
+.plan li{display:flex;gap:9px;font-size:15.5px;color:var(--ink2);line-height:1.5}
+.plan li::before{content:"✓";flex:0 0 auto;color:var(--teal);font-weight:900}
+.plan .btn{margin-top:auto;width:100%}
+.plan-note{text-align:center;color:var(--muted);font-size:14.5px;margin-top:16px}
+/* DELIVER */
+.deliver{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.deliver ol{list-style:none;margin:0;padding:0;counter-reset:d}
+.deliver li{display:flex;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.deliver li:last-child{border-bottom:0}
+.deliver .num{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+@media (prefers-color-scheme: dark){.deliver .num{background:var(--surface2);color:var(--ink)}}
+.deliver h3{font-size:17.5px}
+.deliver p{color:var(--ink2);font-size:15.5px;margin-top:2px}
+/* TRUST */
+.trust{background:var(--surface2);border-radius:16px;padding:26px}
+.trust p{font-size:19px;line-height:1.7;font-weight:600}
+.trust p span{color:var(--accent)}
+/* CTA */
+.cta{background:var(--navy);border-radius:18px;padding:34px 28px;text-align:center;color:#fff}
+.cta h2{font-size:28px;font-weight:900}
+.cta p{color:#c6d4e4;margin-top:8px;font-size:16.5px}
+.wx{margin:22px auto 0;max-width:420px;background:#fff;color:#16202e;border-radius:12px;padding:16px 20px}
+.wx span{display:block;font-size:13.5px;color:#6b7a8d;font-weight:600}
+.wx b{font-size:24px;letter-spacing:.02em;color:#d9480f}
+footer{padding:28px 0 44px;color:var(--muted);font-size:13.5px;line-height:1.7}
+footer p+p{margin-top:6px}
+@media (max-width:760px){
+  section{padding:34px 0}
+  .hero{padding:40px 0 38px}
+  .hero h1{font-size:34px}
+  .hero .sub{font-size:17.5px}
+  .hero-stats{grid-template-columns:repeat(3,1fr);gap:8px}
+  .hero-stats b{font-size:18px}
+  .pain-grid{grid-template-columns:1fr}
+  .demo-nums{grid-template-columns:1fr}
+  .demo-sub{grid-template-columns:1fr}
+  .price-grid{grid-template-columns:1fr}
+  .plan .for{min-height:0}
+  .plan.hot{order:-1}
+  .sec-head h2{font-size:23px}
+}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- 1 首屏 -->
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">城配报价体系 · 计算器 + 校准服务</span>
+    <h1>报价不再拍脑袋</h1>
+    <p class="sub">北京门店配送报价计算器：输一条线路，<strong>3 秒出底线价 / 市场参考价 / 建议对外价三档</strong>——先知道自己亏不亏，再跟货主谈。</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://dkrise-tang.github.io/daily-tools/chengpei/" target="_blank" rel="noopener">免费在线试用 →</a>
+      <span class="hero-note">不用注册，打开就能算 · 里面是示例参数</span>
+    </div>
+    <div class="hero-stats">
+      <div><b>6 种车型</b><span>微面到 6.8 米全覆盖</span></div>
+      <div><b>三档价</b><span>底线 / 参考 / 对外一次出清</span></div>
+      <div><b>参数全开放</b><span>填你自己的真实成本</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- 2 痛点 -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>这四件事，是不是天天在发生？</h2>
+      <p>中小城配、专线、三方物流公司老板最熟悉的日常。</p>
+    </div>
+    <div class="pain-grid">
+      <div class="pain"><div class="n">痛点 01</div><h3>报价靠经验，跑一趟亏一趟</h3><p>业务员凭感觉报价，报低了才发现油钱、工资、租金摊下来根本不赚钱，单子越多亏得越多。</p></div>
+      <div class="pain"><div class="n">痛点 02</div><h3>报高了单就飞，还不知道飞在哪</h3><p>货主一句「别家比你便宜」就没下文了。你手里没有成本拆解，说不清自己的价贵在哪、能不能让。</p></div>
+      <div class="pain"><div class="n">痛点 03</div><h3>临时单、框架单一个价</h3><p>顺路拼单和专车直送用同一张报价表，淡季旺季也不分——该赚的没赚到，该抢的单又抢不下来。</p></div>
+      <div class="pain"><div class="n">痛点 04</div><h3>成本涨了，报价表半年没动</h3><p>司机工资涨了、油价电价涨了、租金也涨了，报价表还是去年那张，利润就是这么一点点漏掉的。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 卖点 -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>这个计算器，能帮你把账算到哪一步</h2>
+      <p>不是通用模板，是按城配真实成本结构做的：车辆、司机、能耗、点位、等待，一项一项拆开算。</p>
+    </div>
+    <div class="sell-list">
+      <div class="sell"><div class="ic">车</div><div><h3>6 种车型全覆盖</h3><p>微面、4.2 厢式、4.2 冷藏、6.8 等常用车型都有，新能源和燃油分开算，换个车型马上重算一趟成本。</p></div></div>
+      <div class="sell"><div class="ic">价</div><div><h3>三档价一次出清</h3><p>成本底线价、市场参考价、建议对外价同时给出。谈判时知道哪条线不能破、哪一档还有让步空间。</p></div></div>
+      <div class="sell"><div class="ic">kg</div><div><h3>按公斤报价，带双口径保底</h3><p>小货按公斤计费时，专车保底和顺路拼单保底分开算——不被市场上的现货低价带偏，也不错过顺路单。</p></div></div>
+      <div class="sell"><div class="ic">批</div><div><h3>批量导入历史订单，一次看清哪条线路在亏</h3><p>把过去的订单导进来，一次生成全部推荐价，和你实际收的钱一比，哪几条线路一直在亏，一眼就看出来。</p></div></div>
+      <div class="sell"><div class="ic">参</div><div><h3>参数全开放，填的全是你自己的数</h3><p>租金、司机工资、油价电价、保险、点位费——每一项都能改成你公司的真实数字，算出来的才是你自己的价。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 演示数字 -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="demo">
+      <span class="warn">示例参数演示，非真实报价</span>
+      <h3>先看一个例子：一条线路是怎么算的</h3>
+      <p class="cond">新能源 4.2 厢式 · 单程 35km · 6 个配送点 · 月度框架合作（页面内示例参数）</p>
+      <div class="demo-nums">
+        <div class="box"><span>底线价（低于这个价就是亏）</span><b><em>¥</em>994.88</b></div>
+        <div class="box hot"><span>建议对外价（拿去跟货主谈的价）</span><b><em>¥</em>1,170.45</b></div>
+      </div>
+      <div class="demo-sub">
+        <div><span>小货按公斤 · 专车最低收费</span><b>¥641.18</b></div>
+        <div><span>小货按公斤 · 顺路拼单最低收费</span><b>¥240.69</b></div>
+      </div>
+      <p style="margin-top:16px;font-size:14px;color:#9db2c8">上面是示例参数算出来的演示数字。换成你公司的真实租金、工资和油电价，结果完全不同——这正是下面「校准服务」要做的事。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 价格三档 -->
+<section style="padding-top:6px">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>价格就三档，明码标价</h2>
+      <p>先免费试，觉得有用再校准。没有隐藏收费，不绑年费套路。</p>
+    </div>
+    <div class="price-grid">
+      <div class="plan">
+        <h3>免费体验版</h3>
+        <p class="for">先自己上手试试，看看这个算法对不对你的路子</p>
+        <div class="price"><b>¥0</b><span class="unit">免费</span></div>
+        <ul>
+          <li>在线计算器，打开就能用</li>
+          <li>6 种车型 + 三档价输出</li>
+          <li>内置示例参数，自助试用</li>
+          <li>参数可自己改、自己算</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://dkrise-tang.github.io/daily-tools/chengpei/" target="_blank" rel="noopener">打开计算器</a>
+      </div>
+
+      <div class="plan hot">
+        <span class="badge">最受欢迎 · 先从这档开始</span>
+        <h3>报价校准服务</h3>
+        <p class="for">把计算器里的示例数，换成你公司的真实成本</p>
+        <div class="price"><b>¥999</b><span class="unit">/ 家 · 一次性</span></div>
+        <p class="was">试点价 · 限前 5 家 &nbsp;·&nbsp; 正式价 <s>¥3,800</s></p>
+        <ul>
+          <li>真实成本参数校准进计算器</li>
+          <li>用你 3 条真实线路现场验算</li>
+          <li>业务员使用培训 1 次（约 1 小时）</li>
+          <li>交付《报价口径说明》一页纸</li>
+          <li>两周内参数微调 1 次</li>
+        </ul>
+        <a class="btn btn-primary" href="#contact">先聊聊我的线路</a>
+      </div>
+
+      <div class="plan">
+        <h3>专属版</h3>
+        <p class="for">校准之后，把它变成你公司自己的报价体系</p>
+        <div class="price"><b>¥2,980</b><span class="unit">/ 年</span></div>
+        <p class="was">校准客户专享 · 需先完成校准服务</p>
+        <ul>
+          <li>换上你公司名称 / LOGO 的专属页面</li>
+          <li>参数锁定为你的成本口径</li>
+          <li>带公司抬头的报价单导出</li>
+          <li>行情区间定期更新</li>
+          <li>参数复校 1 次 / 年</li>
+        </ul>
+        <a class="btn btn-ghost" href="#contact">做完校准再开通</a>
+      </div>
+    </div>
+    <p class="plan-note">三档都不承诺帮你接到单、涨多少利润——工具解决的是「报价有没有依据」这一件事。</p>
+  </div>
+</section>
+
+<!-- 6 交付清单 -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>¥999 校准服务，具体交付这五样</h2>
+      <p>每一项都落到文件和数字上，不是聊完就散。</p>
+    </div>
+    <div class="deliver">
+      <ol>
+        <li><div class="num">1</div><div><h3>专属参数包</h3><p>你的车辆租金、司机工资、能耗、保险、点位费等全部落数，校准进计算器，之后每条线路都按你的成本算。</p></div></li>
+        <li><div class="num">2</div><div><h3>3 条真实线路验算结果</h3><p>拿你正在跑的 3 条线路现场验算，逐条标出：现在的价格亏不亏、亏的话亏在哪一项成本上。</p></div></li>
+        <li><div class="num">3</div><div><h3>业务员培训 1 次</h3><p>线上或现场，约 1 小时。教会业务员自己输线路、出三档价、跟货主解释价格是怎么来的。</p></div></li>
+        <li><div class="num">4</div><div><h3>《报价口径说明》一页纸</h3><p>底线价、参考价、对外价分别怎么来的，写成一页纸。货主问「你这价怎么算的」，照着就能讲清楚。</p></div></li>
+        <li><div class="num">5</div><div><h3>两周内参数微调 1 次</h3><p>用了一段时间发现某个参数不准（比如实际油耗、电耗对不上），两周内免费帮你调一次。</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 7 信任 -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="trust">
+      <p>工具出自 <span>20 年物流成本与承运商招采一线经验</span>——做过跨国物流、电商平台和连锁门店配送的成本核算与承运商招标。报价的每一项成本为什么这么拆、参数为什么这么设，都能讲得出出处。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 CTA -->
+<section style="padding-top:0" id="contact">
+  <div class="wrap">
+    <div class="cta">
+      <h2>先免费算一条你的线路，再决定</h2>
+      <p>加微信，把你一条正在跑的线路发过来（车型、大概公里数、几个点就行），先帮你免费算一遍三档价，对不对得上你自己心里有数。</p>
+      <div class="wx">
+        <span>微信号（复制后在微信里搜索添加）</span>
+        <b>[微信号待填]</b>
+      </div>
+      <div style="margin-top:20px">
+        <a class="btn btn-primary" href="https://dkrise-tang.github.io/daily-tools/chengpei/" target="_blank" rel="noopener">先自己免费试用计算器 →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>本页价格为服务定价；计算器内均为示例参数演示，正式对外报价以校准后的参数为准。</p>
+    <p>不收集客户底价数据：你的成本参数只保存在你自己设备的浏览器里，不上传、不外传。</p>
+    <p>城配报价体系 · 计算器 + 校准服务 ｜ 试点名额：前 5 家（¥999 试点价）</p>
+  </div>
+</footer>
+
+</body>
+</html>

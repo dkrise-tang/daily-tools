@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>健康档案 · 独立版</title>
 <style>
 :root{
@@ -138,7 +139,7 @@ svg{max-width:100%;height:auto}
 <body>
 <header>
 <h1>我的健康档案</h1>
-<p>数据只保存在你这台设备的浏览器里，不上传服务器。建议每月到「数据备份」点一次导出备份。</p>
+<p>数据只保存在这台手机本地。请定期到「数据备份」页导出备份文件存好；换手机或清缓存前先导出，新设备上导入即可恢复。</p><p id="rescueBanner" style="display:none;margin-top:6px;background:#fff3cd;color:#7c2d12;border-radius:8px;padding:7px 10px;font-size:12.5px;opacity:1"></p>
 </header>
 <nav id="tabs">
 <button data-tab="home" class="on">总览</button>
@@ -191,6 +192,7 @@ svg{max-width:100%;height:auto}
 <section id="tab-bp">
 <div class="card"><h2>记录一次血压</h2>
 <div class="row"><div><label>收缩压（高压）</label><input id="bpSys" inputmode="numeric" placeholder="如：118"></div><div><label>舒张压（低压）</label><input id="bpDia" inputmode="numeric" placeholder="如：76"></div><div><label>心率（可空）</label><input id="bpPulse" inputmode="numeric"></div></div>
+<label>测量时间（可改，补录以前的记录就改这里）</label><input type="datetime-local" id="bpDt">
 <label>备注（可空）</label><input id="bpNote" placeholder="如：晨起、服药后">
 <button class="btn" id="btnAddBp">保存</button>
 </div>
@@ -280,16 +282,17 @@ svg{max-width:100%;height:auto}
 <!-- 数据 -->
 <section id="tab-data">
 <div class="card"><h2>备份与恢复</h2>
-<p class="sub">数据保存在当前浏览器的本地存储里。换手机、清浏览器缓存都会丢数据，请定期导出备份文件保存好（微信收藏、网盘、电脑都可以）。在新设备上打开本页，再导入备份文件即可恢复。</p>
+<p class="sub">数据只保存在这台手机本地，不会上传到任何服务器。请定期点下方「导出备份文件」把备份（JSON）存到手机文件里，也可以转存到微信收藏、网盘或电脑。换手机或清理浏览器缓存之前务必先导出；到新设备上打开本页，用「导入所选备份」就能恢复全部记录。</p>
 <div id="dataCounts" style="margin:8px 0"></div>
 <button class="btn" id="btnExport">导出备份文件（JSON）</button>
-<label style="margin-top:14px">从备份文件恢复（会覆盖当前数据）</label>
+<label style="margin-top:14px">从备份文件恢复（默认合并导入，不覆盖现有记录）</label>
 <input type="file" id="importFile" accept=".json,application/json">
-<button class="btn sec" id="btnImport">导入所选备份</button>
+<button class="btn sec" id="btnImport">导入所选备份</button><div id="importBox" style="margin-top:10px"></div>
 <div style="margin-top:18px"><button class="btn danger" id="btnWipe">清空全部数据</button></div>
 </div>
+<div class="card"><h2>存储诊断</h2><div id="diagBody2"></div></div>
 <div class="card"><h2>使用说明</h2>
-<p class="sub">1. 以后固定用同一个浏览器打开这个链接，数据才会连续（在微信里打开和在手机浏览器里打开是两份互不相通的数据）。<br>2. 化验数值只做记录和趋势参考，不做诊断；指标异常请咨询医生。<br>3. 就诊时打开「就诊一页纸」给医生看，可以省去口头描述。<br>4. 化验录入方式③「上传 PDF 文件」只适用于医院 App、公众号下载的电子版 PDF（带文字层）；扫描版 PDF 和报告照片暂不支持，那种情况请用粘贴文字或手动添加。<br>5. 「苹果健康」导入的是 iPhone 健康 App 手动导出的文件，不是实时同步；导入的数据同样只保存在这台设备里，也会包含在备份文件中，记得随档案一起定期导出备份。</p>
+<p class="sub">1. 数据只保存在当前设备本地：换设备或清缓存前，请先在上方导出备份文件，再到新设备上导入恢复。<br>2. 化验数值只做记录和趋势参考，不做诊断；指标异常请咨询医生。<br>3. 就诊时打开「就诊一页纸」给医生看，可以省去口头描述。<br>4. 化验录入方式③「上传 PDF 文件」只适用于医院 App、公众号下载的电子版 PDF（带文字层）；扫描版 PDF 和报告照片暂不支持，那种情况请用粘贴文字或手动添加。<br>5. 「苹果健康」导入的是 iPhone 健康 App 手动导出的文件，不是实时同步；导入的数据同样只保存在这台设备里，也会包含在备份文件中，记得随档案一起定期导出备份。</p>
 </div>
 </section>
 </main>
@@ -303,6 +306,8 @@ svg{max-width:100%;height:auto}
 <script>
 'use strict';
 var LSKEY='jiankangdangan-family-v1';
+var RESCUEKEY='jiankangdangan-family-rescue-v1';
+var rescuePending=false;
 var CATS=['血常规','尿常规','粪便常规','肝功能','肾功能','电解质','血脂','血糖','甲状腺功能','肿瘤标志物','凝血功能','心肌酶','炎症','骨代谢','影像检查','专科检查','其他'];
 var state={profile:{},labs:[],bps:[],diet:[],checks:{},anti:{},wiki:[],wikiSeeded:false,insights:[],legacyFamily:'',apple:{days:{},weights:[],workouts:[]}};
 function normalizeState(){
@@ -320,8 +325,18 @@ if(!Array.isArray(state.apple.weights))state.apple.weights=[];
 if(!Array.isArray(state.apple.workouts))state.apple.workouts=[];
 if(state.wikiSeeded!==true){state.wiki=seedWiki();state.wikiSeeded=true;}
 if(!Array.isArray(state.wiki))state.wiki=[];}
-function load(){try{var s=localStorage.getItem(LSKEY);if(s){var d=JSON.parse(s);if(d&&d.labs)state=d;}}catch(e){}normalizeState();}
-function save(){try{localStorage.setItem(LSKEY,JSON.stringify(state));}catch(e){toast('保存失败：浏览器存储空间不足，请先导出备份。');}}
+function load(){var raw=null;try{raw=localStorage.getItem(LSKEY);}catch(e){}
+if(raw){var ok=false;try{var d=JSON.parse(raw);if(d&&Array.isArray(d.labs)&&Array.isArray(d.bps)){state=d;ok=true;}}catch(e){}
+if(!ok){rescuePending=true;try{localStorage.setItem(RESCUEKEY,raw);}catch(e){}}}
+normalizeState();}
+function saveLocal(){try{localStorage.setItem(LSKEY,JSON.stringify(state));}catch(e){toast('保存失败：浏览器存储空间不足，请先导出备份。');}}
+function save(){if(rescuePending){toast('有一份无法识别的旧数据已被原样保留，请先到「数据备份」页确认处理，再继续保存。');showRescueBanner();return;}
+saveLocal();}
+function showRescueBanner(){var b=document.getElementById('rescueBanner');if(!b)return;b.style.display='block';b.textContent='读到一份无法识别的旧数据，已原样保留、没有冲掉。请到「数据备份」页查看并确认处理。';}
+function renderDiag(){var total=state.labs.length+state.bps.length+state.diet.length+state.insights.length+(state.wiki?state.wiki.length:0);
+var d2=document.getElementById('diagBody2');if(d2)d2.innerHTML='<p class="sub" style="margin:2px 0 4px">本机记录总数：'+total+' 条</p><div style="margin:6px 0"><span class="pill">化验 '+state.labs.length+' 条</span><span class="pill">血压 '+state.bps.length+' 条</span><span class="pill">饮食 '+state.diet.length+' 条</span><span class="pill">百科 '+(state.wiki?state.wiki.length:0)+' 篇</span><span class="pill">认知 '+state.insights.length+' 条</span><span class="pill">苹果健康 '+Object.keys(state.apple.days).length+' 天</span></div>'+(rescuePending?'<p class="sub" style="color:var(--bad)">有一份无法识别的旧数据已原样保留在抢救区，没有被覆盖。</p><button class="btn sec" id="btnRescueDl">下载这份原始数据</button> <button class="btn danger" id="btnRescueOk">我确认了，开始用新档案（原始数据仍保留在抢救区）</button>':'<p class="sub">本机数据读取正常。</p>');
+var rb=document.getElementById('btnRescueDl');if(rb)rb.onclick=function(){var raw='';try{raw=localStorage.getItem(RESCUEKEY)||'';}catch(e){}var blob=new Blob([raw],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='健康档案-待确认原始数据.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);};
+var ro=document.getElementById('btnRescueOk');if(ro)ro.onclick=function(){askDialog('确认后，新记录会开始正常保存；那份原始数据仍保留在抢救区，可随时在上方下载。继续？',{okText:'确认'},function(){rescuePending=false;var b=document.getElementById('rescueBanner');if(b)b.style.display='none';saveLocal();renderAll();toast('已确认，可以继续记录了');});};}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -557,9 +572,11 @@ else document.getElementById('bpChart').innerHTML='';}
 document.getElementById('btnAddBp').onclick=function(){
 var sys=parseInt(document.getElementById('bpSys').value,10),dia=parseInt(document.getElementById('bpDia').value,10);
 if(!sys||!dia){toast('请填写收缩压和舒张压');return;}
-var now=new Date(),dt=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'T'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+var dtv=document.getElementById('bpDt').value;var now=new Date();
+var dt=dtv?dtv:(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'T'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'));
 state.bps.push({id:uid(),dt:dt,sys:sys,dia:dia,pulse:parseInt(document.getElementById('bpPulse').value,10)||null,note:document.getElementById('bpNote').value.trim()});
-save();['bpSys','bpDia','bpPulse','bpNote'].forEach(function(id){document.getElementById(id).value='';});renderAll();toast('血压已保存');};
+save();['bpSys','bpDia','bpPulse','bpNote'].forEach(function(id){document.getElementById(id).value='';});setBpDtNow();renderAll();toast('血压已保存');};
+function setBpDtNow(){var n=new Date();var v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')+'T'+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');var el=document.getElementById('bpDt');if(el)el.value=v;}
 /* ---------- 饮食 ---------- */
 var FOODS={'主食':[['米饭',116,2.6],['馒头',223,7.0],['面条（煮）',110,3.6],['全麦面包',246,9.0],['燕麦片',368,15.0],['玉米',112,2.9],['红薯',86,1.6],['小米粥',46,1.4]],
 '肉蛋类':[['鸡蛋',144,13.3],['鸡胸肉',118,24.6],['猪里脊',143,20.3],['牛肉',125,19.9],['草鱼',113,16.6],['三文鱼',208,20.4],['虾',93,18.6],['五花肉',349,12.0]],
@@ -1065,16 +1082,39 @@ if(abnCount)tips.push('<span class="pill bad">有 '+abnCount+' 条化验被标�
 if(missing)tips.push('<span class="pill warn">体检全景里有 '+missing+' 个常规项目未见记录</span>');
 if(!state.labs.length)tips.push('<span class="pill">先从录入最近一次体检报告开始</span>');
 document.getElementById('homeTips').innerHTML=tips.join('');
-document.getElementById('dataCounts').innerHTML='<span class="pill">化验 '+state.labs.length+' 条</span><span class="pill">血压 '+state.bps.length+' 条</span><span class="pill">饮食 '+state.diet.length+' 条</span><span class="pill">百科 '+(state.wiki?state.wiki.length:0)+' 篇</span><span class="pill">认知 '+state.insights.length+' 条</span><span class="pill">苹果健康 '+Object.keys(state.apple.days).length+' 天</span>';}
+renderDiag();document.getElementById('dataCounts').innerHTML='<span class="pill">化验 '+state.labs.length+' 条</span><span class="pill">血压 '+state.bps.length+' 条</span><span class="pill">饮食 '+state.diet.length+' 条</span><span class="pill">百科 '+(state.wiki?state.wiki.length:0)+' 篇</span><span class="pill">认知 '+state.insights.length+' 条</span><span class="pill">苹果健康 '+Object.keys(state.apple.days).length+' 天</span>';}
 document.getElementById('btnExport').onclick=function(){
 var blob=new Blob([JSON.stringify(state,null,1)],{type:'application/json'});
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);
 a.download='健康档案备份-'+today().replace(/-/g,'')+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);toast('备份文件已生成，请保存好');};
+var pendingImport=null;
+function mergeArr(cur,inc){var seen={};cur.forEach(function(r){if(r&&r.id)seen[r.id]=1;});
+var added=0;inc.forEach(function(r){if(!r||typeof r!=='object')return;if(!r.id)r.id=uid();if(seen[r.id])return;seen[r.id]=1;cur.push(r);added++;});return added;}
+function mergeImportData(d){var before=state.labs.length+state.bps.length;var added=0;
+added+=mergeArr(state.labs,d.labs||[]);added+=mergeArr(state.bps,d.bps||[]);
+if(Array.isArray(d.diet))added+=mergeArr(state.diet,d.diet);
+if(Array.isArray(d.insights))added+=mergeArr(state.insights,d.insights);
+if(Array.isArray(d.wiki))added+=mergeArr(state.wiki,d.wiki);
+if(d.profile)Object.keys(d.profile).forEach(function(k){if(!state.profile[k]&&d.profile[k])state.profile[k]=d.profile[k];});
+if(d.checks)Object.keys(d.checks).forEach(function(k){if(!(k in state.checks))state.checks[k]=d.checks[k];});
+if(d.anti)Object.keys(d.anti).forEach(function(k){if(!(k in state.anti))state.anti[k]=d.anti[k];});
+if(!state.legacyFamily&&d.legacyFamily)state.legacyFamily=d.legacyFamily;
+if(d.apple&&d.apple.days)Object.keys(d.apple.days).forEach(function(k){if(!state.apple.days[k])state.apple.days[k]=d.apple.days[k];});
+if(d.apple&&Array.isArray(d.apple.weights)){var wk={};state.apple.weights.forEach(function(w){wk[w.dt]=1;});d.apple.weights.forEach(function(w){if(w&&!wk[w.dt]){state.apple.weights.push(w);wk[w.dt]=1;}});}
+if(d.apple&&Array.isArray(d.apple.workouts)){var ok2={};state.apple.workouts.forEach(function(w){ok2[JSON.stringify(w)]=1;});d.apple.workouts.forEach(function(w){var s=JSON.stringify(w);if(!ok2[s]){state.apple.workouts.push(w);ok2[s]=1;}});}
+normalizeState();return added;}
 document.getElementById('btnImport').onclick=function(){
 var f=document.getElementById('importFile').files[0];if(!f){toast('先选择备份文件');return;}
 var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);
 if(!d||!Array.isArray(d.labs)||!Array.isArray(d.bps))throw 0;
-askDialog('导入将覆盖当前全部数据，确定继续？',{okText:'覆盖导入'},function(){state=d;normalizeState();save();renderAll();toast('导入完成');});}catch(e){toast('这个文件不是有效的备份文件');}};
+pendingImport=d;var box=document.getElementById('importBox');
+var cur='化验 '+state.labs.length+'、血压 '+state.bps.length+'、饮食 '+state.diet.length+'、认知 '+state.insights.length;
+var bak='化验 '+d.labs.length+'、血压 '+d.bps.length+'、饮食 '+(Array.isArray(d.diet)?d.diet.length:0)+'、认知 '+(Array.isArray(d.insights)?d.insights.length:0);
+box.innerHTML='<div class="note" style="margin:0">已读取备份文件。<br>当前数据：'+cur+' 条<br>备份文件：'+bak+' 条<br>推荐用「合并导入」：按记录编号去重，只补进当前没有的记录，不会覆盖、不会重复。<br><button class="btn" id="btnDoMerge">合并导入（推荐）</button> <button class="btn danger" id="btnDoReplace">整表覆盖导入</button></div>';
+document.getElementById('btnDoMerge').onclick=function(){var n=mergeImportData(pendingImport);pendingImport=null;box.innerHTML='';save();renderAll();toast(n?'合并完成，新补进 '+n+' 条记录':'备份里的记录当前都已有，没有新增');};
+document.getElementById('btnDoReplace').onclick=function(){askDialog('整表覆盖会用备份替换当前全部数据，当前独有的记录会丢失。确定覆盖？',{okText:'继续'},function(){
+askDialog('再确认一次：真的要用备份整表覆盖当前数据？',{okText:'覆盖导入'},function(){state=pendingImport;pendingImport=null;box.innerHTML='';normalizeState();save();renderAll();toast('覆盖导入完成');});});};
+}catch(e){toast('这个文件不是有效的备份文件');}};
 rd.readAsText(f);};
 document.getElementById('btnWipe').onclick=function(){
 askDialog('确定清空全部数据？建议先导出备份。',{okText:'继续'},function(){
@@ -1082,7 +1122,10 @@ askDialog('再确认一次：清空后无法恢复。',{okText:'清空全部'},f
 function renderAll(){renderProfile();renderHome();renderLabs();renderBp();renderDiet();renderApple();renderAnti();renderWiki();renderMind();renderPano();renderVisit();}
 load();
 ['pasteDate','mDate','dietDate'].forEach(function(id){document.getElementById(id).value=today();});
+setBpDtNow();
 renderAll();
+if(rescuePending)showRescueBanner();
+renderDiag();
 </script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // 健康档案·独立版 离线缓存 Service Worker
-// 页面本体走网络优先（保证更新能到达），离线时用缓存；其余资源（库、图标）缓存优先，首次访问时写入缓存。
-const CACHE = 'jkda-family-v1';
+// 页面本体：缓存优先 + 后台更新（先秒开本地缓存，后台拉新版，下次打开就是新版）；离线时同样用缓存。
+// 其余资源（库、图标）：缓存优先，首次访问时写入缓存。
+const CACHE = 'jkda-family-v2';
 const CORE = ['./', 'index.html', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -24,13 +25,17 @@ self.addEventListener('fetch', (e) => {
   const isDoc = req.mode === 'navigate' || accept.includes('text/html');
   if (isDoc) {
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('index.html', { ignoreSearch: true }))
+      caches.match('index.html', { ignoreSearch: true }).then((cached) => {
+        const network = fetch(req)
+          .then((res) => {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('index.html', copy));
+            return res;
+          })
+          .catch(() => cached);
+        // 有缓存先秒开，后台继续更新；没缓存才等网络
+        return cached || network;
+      })
     );
     return;
   }

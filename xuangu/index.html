@@ -82,6 +82,14 @@ details ul{margin-left:18px}
   <div class="tab" data-tab="funds">💼 基金</div>
 </div>
 
+<div class="filters" style="border-color:#2c5a8a">
+  <div class="f"><label>🔍 单只即时评分（任意股票/基金，输入代码现抓现算）</label>
+  <input type="text" id="odCode" placeholder="如 600519 / 03690 / 050025" style="width:190px"></div>
+  <div class="f"><label>类型</label><select id="odType" style="width:110px"><option value="auto">自动判断</option><option value="A">A股</option><option value="HK">港股</option><option value="FUND">基金</option></select></div>
+  <button class="btn" id="odBtn" onclick="onDemand()">立即评分</button>
+  <span class="dim" id="odStatus" style="align-self:center"></span>
+</div>
+
 <!-- 股票筛选 -->
 <div id="filtersStock" class="filters">
   <div class="f"><label>搜索名称/代码</label><input type="text" id="q" placeholder="如 立讯 / 002475"></div>
@@ -169,6 +177,7 @@ details ul{margin-left:18px}
 <li>港股：价格/涨跌为新浪港股行情，K线为腾讯港股日K；港股财务数据暂未接入，评分按可用维度归一化并标注</li>
 <li>基金：天天基金 pingzhongdata（净值序列、费率、规模、基金经理）</li>
 <li>更新频率：交易日收盘后自动更新；财务数据随季报披露更新</li>
+<li>单只即时评分：页面内直接调用东方财富数据中心与腾讯行情现抓现算，口径与评分池一致；行业趋势维度暂缺、按可用维度归一化，港股财务同样未接入</li>
 </ul>
 <p style="margin-top:8px">免责声明：评分仅供参考，不构成投资建议。投资有风险，决策需谨慎。</p>
 </details>
@@ -336,6 +345,9 @@ function openStock(key){
   const [mk, code] = key.split(':');
   const pool = mk === 'HK' ? (DATA.hk || []) : (DATA.stocks || []);
   const r = pool.find(x => x.code === code); if (!r) return;
+  showStock(r);
+}
+function showStock(r){
   const A = r.scoreA || {}, B = r.scoreB || {};
   const comb = (A.total != null && B.total != null) ? Math.round(A.total * 0.6 + B.total * 0.4) : (A.total ?? B.total);
   const riskDim = (B.dims || []).find(d => d.name === '风险控制');
@@ -371,6 +383,9 @@ function openStock(key){
 }
 function openFund(code){
   const r = (DATA.funds || []).find(x => x.code === code); if (!r) return;
+  showFund(r);
+}
+function showFund(r){
   const F = r.scoreF || {};
   $('sheet').innerHTML = `
     <button class="close" onclick="closeModal()">关闭 ✕</button>
@@ -401,6 +416,409 @@ fetch('data.json').then(r => r.json()).then(d => {
   $('footLine').innerHTML = '数据来源：新浪财经、东方财富、 天天基金（详见手册）。行情为最近交易日收盘数据，财务为最新季报口径。<br>免责声明：评分仅供参考，不构成投资建议。投资有风险，决策需谨慎。';
   render();
 }).catch(e => { $('countLine').textContent = '数据加载失败：' + e; });
+</script>
+<script>
+/* ============ 单只即时评分（浏览器端现抓现算，口径与后台评分池一致） ============ */
+const DC_API = 'https://datacenter-web.eastmoney.com/api/data/v1/get';
+async function dcGet(report, columns, filter, size, sortc){
+  const p = new URLSearchParams({reportName: report, columns: columns, pageSize: size || 40, pageNumber: 1, filter: filter});
+  if (sortc){ p.set('sortColumns', sortc); p.set('sortTypes', -1); }
+  const r = await fetch(DC_API + '?' + p.toString());
+  const d = await r.json();
+  return (d.result && d.result.data) || [];
+}
+async function txKline(sym){
+  const fmtD = d => d.toISOString().slice(0, 10);
+  const end = new Date(), beg = new Date(Date.now() - 1100 * 1.6 * 86400000);
+  const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},day,${fmtD(beg)},${fmtD(end)},1100,`;
+  const d = await (await fetch(url)).json();
+  const node = (d.data || {})[sym] || {};
+  const arr = node.qfqday || node.day || [];
+  return arr.map(r => [r[0], parseFloat(r[2]), parseFloat(r[5])]);
+}
+function sma(vals, n){ if (vals.length < n) return null; let s = 0; for (let i = vals.length - n; i < vals.length; i++) s += vals[i]; return s / n; }
+function isoKey(ds){
+  const d = new Date(ds + 'T00:00:00');
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = (t.getUTCDay() + 6) % 7;
+  t.setUTCDate(t.getUTCDate() - day + 3);
+  const firstThu = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+  const fday = (firstThu.getUTCDay() + 6) % 7;
+  firstThu.setUTCDate(firstThu.getUTCDate() - fday + 3);
+  const week = 1 + Math.round((t - firstThu) / (7 * 86400000));
+  return t.getUTCFullYear() * 100 + week;
+}
+function techBlock(kl){
+  const closes = kl.map(r => r[1]), vols = kl.map(r => r[2]);
+  const price = closes[closes.length - 1];
+  const m = {}; [5, 10, 20, 60, 120, 250].forEach(n => m[n] = sma(closes, n));
+  let vr = null;
+  if (vols.length >= 6){
+    const prev5 = vols.slice(-6, -1).reduce((a, b) => a + b, 0);
+    if (prev5 > 0) vr = vols[vols.length - 1] / (prev5 / 5);
+  }
+  let rsi = null;
+  if (closes.length >= 15){
+    let g = 0, l = 0;
+    for (let i = closes.length - 14; i < closes.length; i++){
+      const dd = closes[i] - closes[i - 1];
+      g += Math.max(dd, 0); l += Math.max(-dd, 0);
+    }
+    g /= 14; l /= 14;
+    rsi = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  const wk = {};
+  kl.forEach(r => { wk[isoKey(r[0])] = r[1]; });
+  const wc = Object.keys(wk).sort((a, b) => a - b).map(k => wk[k]);
+  const wma20 = sma(wc, 20);
+  let lim = 0;
+  for (let i = Math.max(1, closes.length - 5); i < closes.length; i++)
+    if (closes[i - 1] && closes[i] / closes[i - 1] - 1 >= 0.098) lim++;
+  return { price: price, ma: m, rsi: rsi, vol_ratio: vr,
+    above_wma20: wma20 ? wc[wc.length - 1] > wma20 : null,
+    chg5: closes.length >= 6 ? (closes[closes.length - 1] / closes[closes.length - 6] - 1) * 100 : null,
+    chg20: closes.length >= 21 ? (closes[closes.length - 1] / closes[closes.length - 21] - 1) * 100 : null,
+    limitups5: lim,
+    bull_align: !!(m[20] && m[60] && m[250] && m[20] > m[60] && m[60] > m[250]),
+    golden: !!(m[5] && m[20] && m[5] > m[20]) };
+}
+function ladder(v, pts){
+  const mx = Math.max.apply(null, pts.map(p => p[1]));
+  if (v === null || v === undefined || isNaN(v)) return [null, mx];
+  for (const [th, s] of pts) if (v >= th) return [s, mx];
+  return [0, mx];
+}
+function combine(legs, total){
+  const av = legs.filter(l => l[0] !== null && l[0] !== undefined);
+  if (!av.length) return null;
+  return Math.round(av.reduce((a, l) => a + l[0], 0) / av.reduce((a, l) => a + l[1], 0) * total);
+}
+function scoreStockJS(s){
+  const dimsA = [];
+  let sc, mx, r;
+  r = ladder(s.cf_ratio, [[1.2, 10], [1.0, 8], [0.8, 6], [0.5, 4], [0.0, 2]]);
+  dimsA.push({name: '现金流质量', score: r[0], max: r[1], detail: s.cf_ratio != null ? `OCF/净利=${s.cf_ratio.toFixed(2)}` : '数据缺失'});
+  const dr = s.debt_ratio;
+  if (dr != null && dr > 85) dimsA.push({name: '负债健康度', score: null, max: 10, detail: `资产负债率${dr.toFixed(1)}%（金融口径豁免）`});
+  else {
+    sc = dr == null ? null : dr < 40 ? 10 : dr < 50 ? 8 : dr < 60 ? 6 : dr < 70 ? 3 : 0;
+    dimsA.push({name: '负债健康度', score: sc, max: 10, detail: dr != null ? `资产负债率${dr.toFixed(1)}%` : '数据缺失'});
+  }
+  r = ladder(s.div_yield, [[5, 10], [4, 8], [3, 6], [2, 4], [1, 2]]);
+  dimsA.push({name: '股息率', score: r[0], max: r[1], detail: s.div_yield != null ? `股息率${s.div_yield.toFixed(2)}%` : '无分红数据'});
+  r = ladder(s.np_growth_ttm, [[30, 15], [20, 12], [15, 10], [5, 7], [0, 5], [-10, 2]]);
+  dimsA.push({name: '盈利增长', score: r[0], max: r[1], detail: s.np_growth_ttm != null ? `净利增长(TTM)${s.np_growth_ttm.toFixed(1)}%` : '数据缺失'});
+  const t = s.tech || {}, m = t.ma || {};
+  let tsc = 0; const tdet = [];
+  if (t.bull_align){ tsc += 14; tdet.push('多头排列'); }
+  if (m[250] && t.price > m[250]){ tsc += 10; tdet.push('站上年线'); }
+  if (m[60] && t.price > m[60]){ tsc += 6; tdet.push('站上MA60'); }
+  if (m[20] && t.price > m[20]){ tsc += 4; tdet.push('站上MA20'); }
+  if (t.golden){ tsc += 3; tdet.push('MA5>MA20'); }
+  if (t.above_wma20){ tsc += 3; tdet.push('站上周MA20'); }
+  dimsA.push({name: '技术趋势(均线)', score: m[250] ? tsc : null, max: 40, detail: tdet.length ? tdet.join('、') : '均线下方'});
+  const pp = s.pe_pct;
+  if (pp != null){
+    sc = pp < 10 ? 20 : pp < 20 ? 17 : pp < 30 ? 14 : pp < 40 ? 11 : pp < 50 ? 8 : pp < 60 ? 6 : pp < 80 ? 3 : 0;
+    dimsA.push({name: '估值(PE百分位)', score: sc, max: 20, detail: `PE历史分位${pp.toFixed(0)}%`});
+  } else if (s.pe_ttm){
+    const lim = s.market === 'A' ? 15 : 10, pe = s.pe_ttm;
+    sc = (pe > 0 && pe < lim) ? 14 : (pe > 0 && pe < lim * 1.5) ? 8 : pe > 0 ? 3 : 0;
+    dimsA.push({name: '估值(PE百分位)', score: sc, max: 20, detail: `PE=${pe.toFixed(1)}（分位缺失，按绝对值）`});
+  } else dimsA.push({name: '估值(PE百分位)', score: null, max: 20, detail: '数据缺失'});
+  r = ladder(s.roe, [[20, 20], [17.5, 16], [15, 13], [12.5, 10], [10, 7], [5, 3]]);
+  dimsA.push({name: '盈利能力(ROE)', score: r[0], max: r[1], detail: s.roe != null ? `ROE=${s.roe.toFixed(1)}%` : '数据缺失'});
+  const vr = t.vol_ratio;
+  if (vr == null) sc = null;
+  else if (vr >= 1.5 && vr <= 2.5) sc = 10;
+  else if (vr >= 1.0 && vr < 1.5) sc = 7;
+  else if (vr > 2.5 && vr <= 3.5) sc = 6;
+  else if (vr >= 0.5 && vr < 1.0) sc = 5;
+  else if (vr > 3.5 && vr <= 5) sc = 3;
+  else if (vr > 5) sc = 1;
+  else sc = 2;
+  dimsA.push({name: '成交量健康度', score: sc, max: 10, detail: vr != null ? `量比${vr.toFixed(2)}` : '数据缺失'});
+  const got = dimsA.filter(d => d.score != null).reduce((a, d) => a + d.score, 0);
+  const avail = dimsA.filter(d => d.score != null).reduce((a, d) => a + d.max, 0);
+  const scoreA = avail ? Math.round(got / avail * 100) : null;
+
+  const dimsB = [];
+  const pbp = s.pb_pct, peg = s.peg;
+  let legs = []; const bd1 = [];
+  if (pp != null){ const v = pp <= 20 ? 12 : pp <= 35 ? 9 : pp <= 50 ? 6 : pp <= 65 ? 3 : 0; legs.push([v, 12]); bd1.push(`PE分位${pp.toFixed(0)}% +${v}`); }
+  if (pbp != null){ const v = pbp <= 20 ? 8 : pbp <= 35 ? 6 : pbp <= 50 ? 4 : pbp <= 65 ? 2 : 0; legs.push([v, 8]); bd1.push(`PB分位${pbp.toFixed(0)}% +${v}`); }
+  if (peg != null && peg > 0){ const v = peg < 0.5 ? 6 : peg < 1 ? 5 : peg < 1.5 ? 3 : peg < 2 ? 1 : 0; legs.push([v, 6]); bd1.push(`PEG=${peg.toFixed(2)} +${v}`); }
+  if (s.rel_pe != null){ const v = s.rel_pe < 0.8 ? 4 : s.rel_pe < 1 ? 3 : s.rel_pe < 1.3 ? 1 : 0; legs.push([v, 4]); bd1.push(`相对市场PE=${s.rel_pe.toFixed(2)} +${v}`); }
+  dimsB.push({name: '动态估值', score: combine(legs, 30), max: 30, detail: bd1.join('；')});
+  legs = []; const bd2 = [];
+  const to = s.turnover;
+  if (vr != null && to != null){ const v = (vr >= 1.2 && vr <= 2.0 && to >= 1 && to <= 5) ? 6 : vr > 1 ? 3 : 1; legs.push([v, 6]); bd2.push(`量比${vr.toFixed(1)}/换手${to.toFixed(1)}% +${v}`); }
+  dimsB.push({name: '资金信号', score: combine(legs, 20), max: 20, detail: bd2.length ? bd2.join('；') : '数据不可用'});
+  legs = []; const bd3 = [];
+  const gq = s.growth_q || [];
+  if (gq.length >= 2){
+    let v;
+    if (gq[gq.length - 1] > 0 && gq[gq.length - 2] > 0 && gq[gq.length - 1] > gq[gq.length - 2]){ v = 8; bd3.push(`净利连续改善(${gq[gq.length - 2].toFixed(0)}%→${gq[gq.length - 1].toFixed(0)}%) +8`); }
+    else if (gq[gq.length - 1] > 0 && gq[gq.length - 2] > 0){ v = 5; bd3.push('净利连续两季为正 +5'); }
+    else if (gq[gq.length - 1] > 0){ v = 3; bd3.push('最新季净利转正 +3'); }
+    else { v = 0; bd3.push('净利未改善 +0'); }
+    legs.push([v, 8]);
+  }
+  if (s.cf_ratio != null){ const v = s.cf_ratio >= 1 ? 5 : s.cf_ratio >= 0.7 ? 3 : s.cf_ratio >= 0.4 ? 1 : 0; legs.push([v, 5]); bd3.push(`现金流比${s.cf_ratio.toFixed(2)} +${v}`); }
+  if (s.roe != null){ const gm = s.gross_margin || 0; const v = s.roe >= 15 ? 4 : s.roe >= 10 ? 3 : s.roe >= 5 ? 1 : 0; legs.push([v, 4]); bd3.push(`ROE${s.roe.toFixed(0)}%/毛利${gm.toFixed(0)}% +${v}`); }
+  if (dr != null){ const v = dr < 40 ? 3 : dr < 60 ? 2 : dr < 70 ? 1 : 0; legs.push([v, 3]); bd3.push(`负债率${dr.toFixed(0)}% +${v}`); }
+  dimsB.push({name: '基本面拐点', score: combine(legs, 20), max: 20, detail: bd3.join('；')});
+  dimsB.push({name: '行业趋势', score: null, max: 12, detail: '即时评分未接入行业数据'});
+  legs = []; const bd5 = [];
+  if (m[250]){
+    if (t.price > m[250]){ legs.push([3, 3]); bd5.push('站上MA250 +3'); }
+    else { legs.push([0, 3]); bd5.push('未站上MA250 +0'); }
+  }
+  if (t.rsi != null){ const v = (t.rsi >= 40 && t.rsi <= 55) ? 3 : ((t.rsi >= 30 && t.rsi < 40) || (t.rsi > 55 && t.rsi <= 65)) ? 2 : t.rsi < 30 ? 1 : 0; legs.push([v, 3]); bd5.push(`RSI=${t.rsi.toFixed(0)} +${v}`); }
+  if (m[20] && vr != null){
+    if (t.price > m[20] && vr >= 1.5){ legs.push([3, 3]); bd5.push('放量突破 +3'); }
+    else if (t.price > m[20]){ legs.push([1, 3]); bd5.push('站上MA20未放量 +1'); }
+    else { legs.push([0, 3]); bd5.push('未站上MA20 +0'); }
+  }
+  if (t.chg5 != null && vr != null){ const v = (t.chg5 > 0 && vr >= 1) ? 3 : t.chg5 > 0 ? 1 : 0; legs.push([v, 3]); bd5.push(`5日涨幅${t.chg5 >= 0 ? '+' : ''}${t.chg5.toFixed(1)}% +${v}`); }
+  dimsB.push({name: '技术确认', score: combine(legs, 12), max: 12, detail: bd5.join('；')});
+  legs = []; const bd6 = [];
+  if (to != null){ const v = to > 15 ? 0 : 2; legs.push([v, 2]); bd6.push(`换手${to.toFixed(1)}% ${v === 0 ? '异常' : '正常'} +${v}`); }
+  if (t.limitups5 != null){ const v = t.limitups5 >= 2 ? 0 : 2; legs.push([v, 2]); bd6.push(`近5日涨停${t.limitups5}次 +${v}`); }
+  if (m[60]){ const dev = (t.price / m[60] - 1) * 100; const v = Math.abs(dev) <= 20 ? 2 : Math.abs(dev) <= 35 ? 1 : 0; legs.push([v, 2]); bd6.push(`偏离MA60 ${dev >= 0 ? '+' : ''}${dev.toFixed(0)}% +${v}`); }
+  dimsB.push({name: '风险控制', score: combine(legs, 6), max: 6, detail: bd6.join('；')});
+  const gotB = dimsB.filter(d => d.score != null).reduce((a, d) => a + d.score, 0);
+  const availB = dimsB.filter(d => d.score != null).reduce((a, d) => a + d.max, 0);
+  const scoreB = availB ? Math.round(gotB / availB * 100) : null;
+  const reasons = [];
+  dimsA.forEach(d => { if (d.score != null && d.max && d.score / d.max >= 0.8) reasons.push(`${d.name}：${d.detail}`); });
+  dimsB.forEach(d => { if (d.score != null && d.max && d.score / d.max >= 0.75 && d.detail) reasons.push(`${d.name}：${d.detail}`); });
+  return [{total: scoreA, dims: dimsA}, {total: scoreB, dims: dimsB}, null, reasons.slice(0, 6)];
+}
+async function finAStockJS(code){
+  const out = {};
+  const sec = `(SECURITY_CODE="${code}")`;
+  const rows = await dcGet('RPT_LICO_FN_CPD', 'ALL', sec, 40, 'REPORTDATE');
+  rows.sort((a, b) => (a.REPORTDATE < b.REPORTDATE ? -1 : 1));
+  if (rows.length){
+    const cum = key => { const o = {}; rows.forEach(r => o[r.REPORTDATE.slice(0, 10)] = r[key] != null ? parseFloat(r[key]) : null); return o; };
+    const npC = cum('PARENT_NETPROFIT'), epsC = cum('BASIC_EPS'), ocfC = cum('MGJYXJJE');
+    const standalone = vals => {
+      const res = {};
+      rows.forEach(r => {
+        const dt = r.REPORTDATE.slice(0, 10), y = dt.slice(0, 4), mo = dt.slice(5, 7);
+        const prev = {'03': null, '06': y + '-03-31', '09': y + '-06-30', '12': y + '-09-30'}[mo];
+        const base = prev ? (vals[prev] || 0) : 0;
+        res[dt] = (vals[dt] || 0) - base;
+      });
+      return res;
+    };
+    const npQ = standalone(npC), epsQ = standalone(epsC), ocfQ = standalone(ocfC);
+    const dates = Object.keys(npQ).sort();
+    if (dates.length >= 8){
+      const sum4 = (o, a, b) => dates.slice(a, b).reduce((s, d) => s + o[d], 0);
+      const ttmNp = sum4(npQ, dates.length - 4, dates.length), prevNp = sum4(npQ, dates.length - 8, dates.length - 4);
+      out.np_growth_ttm = prevNp ? (ttmNp / prevNp - 1) * 100 : null;
+      out.ttm_eps = sum4(epsQ, dates.length - 4, dates.length);
+      out.ttm_ocf_sh = sum4(ocfQ, dates.length - 4, dates.length);
+      if (out.ttm_eps) out.cf_ratio = out.ttm_ocf_sh / out.ttm_eps;
+      const g = [];
+      dates.slice(-2).forEach(d => {
+        const y = String(parseInt(d.slice(0, 4)) - 1) + d.slice(4);
+        if (npQ[y]) g.push(npQ[y] > 0 ? (npQ[d] / Math.abs(npQ[y]) - 1) * 100 : null);
+      });
+      out.growth_q = g.filter(x => x !== null);
+    }
+    const latest = rows[rows.length - 1];
+    let roe = latest.WEIGHTAVG_ROE != null ? parseFloat(latest.WEIGHTAVG_ROE) : null;
+    const mo = latest.REPORTDATE.slice(5, 7);
+    if (roe !== null && mo !== '12') roe = roe * 12 / parseInt(mo);
+    out.roe = roe;
+    out.gross_margin = latest.XSMLL != null ? parseFloat(latest.XSMLL) : null;
+    out._eps_hist = [];
+    dates.forEach((d, i) => { if (i >= 3) out._eps_hist.push([d, dates.slice(i - 3, i + 1).reduce((s, x) => s + epsQ[x], 0)]); });
+    out._bps_hist = rows.filter(r => r.BPS != null).map(r => [r.REPORTDATE.slice(0, 10), parseFloat(r.BPS)]);
+  }
+  const va = await dcGet('RPT_VALUEANALYSIS_DET', 'ALL', sec, 1, 'TRADE_DATE');
+  if (va.length){
+    out.pe_ttm = va[0].PE_TTM != null ? parseFloat(va[0].PE_TTM) : null;
+    out.pb_mrq = va[0].PB_MRQ != null ? parseFloat(va[0].PB_MRQ) : null;
+    out.peg = va[0].PEG_CAR != null ? parseFloat(va[0].PEG_CAR) : null;
+    out.board = va[0].BOARD_NAME;
+  }
+  try {
+    const dv = await dcGet('RPT_SHAREBONUS_DET', 'SECURITY_CODE,EX_DIVIDEND_DATE,PRETAX_BONUS_RMB', sec, 10, 'EX_DIVIDEND_DATE');
+    const cutoff = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+    out.div_per_share = dv.filter(r => (r.EX_DIVIDEND_DATE || '').slice(0, 10) >= cutoff)
+      .reduce((s, r) => s + (parseFloat(r.PRETAX_BONUS_RMB) || 0) / 10, 0);
+  } catch(e){ out.div_per_share = null; }
+  try {
+    const nb = await dcGet('RPT_MUTUAL_HOLDSTOCKNORTH_STA', 'SECURITY_CODE,TRADE_DATE,HOLD_SHARES,A_SHARES_RATIO', sec, 1, 'TRADE_DATE');
+    if (nb.length){ out.nb_ratio = nb[0].A_SHARES_RATIO != null ? parseFloat(nb[0].A_SHARES_RATIO) : null; out.nb_date = (nb[0].TRADE_DATE || '').slice(0, 10); }
+  } catch(e){}
+  try {
+    const bal = await dcGet('RPT_DMSK_FN_BALANCE', 'SECURITY_CODE,REPORT_DATE,DEBT_ASSET_RATIO', sec, 1, 'REPORT_DATE');
+    if (bal.length) out.debt_ratio = bal[0].DEBT_ASSET_RATIO != null ? parseFloat(bal[0].DEBT_ASSET_RATIO) : null;
+  } catch(e){}
+  return out;
+}
+function pctileJS(kl, fin, price){
+  const closes = {}; kl.forEach(r => closes[r[0]] = r[1]);
+  const days = Object.keys(closes).sort();
+  const priceAt = date => { let p = null; for (const d of days){ if (d <= date) p = closes[d]; else break; } return p; };
+  let pePct = null;
+  const peSeries = [];
+  (fin._eps_hist || []).forEach(([d, te]) => { const p = priceAt(d); if (p && te > 0) peSeries.push(p / te); });
+  if (fin.pe_ttm && peSeries.length) pePct = peSeries.filter(x => x < fin.pe_ttm).length / peSeries.length * 100;
+  let pbPct = null;
+  const pbSeries = [];
+  (fin._bps_hist || []).slice(-20).forEach(([d, b]) => { const p = priceAt(d); if (p && b > 0) pbSeries.push(p / b); });
+  if (fin.pb_mrq && pbSeries.length) pbPct = pbSeries.filter(x => x < fin.pb_mrq).length / pbSeries.length * 100;
+  return [pePct, pbPct];
+}
+function sinaSym(code){ return ((code[0] === '6' || code[0] === '9') ? 'sh' : (code[0] === '8' || code.startsWith('920')) ? 'bj' : 'sz') + code; }
+async function scoreAStock(code){
+  const base = (DATA.all_a || []).find(r => r.code === code) || {code: code, name: code};
+  const s = Object.assign({}, base, {market: 'A', type: '股票', state: DATA.market_state});
+  const kl = await txKline(sinaSym(code));
+  if (kl.length < 30) throw new Error('K线数据不足');
+  const t = techBlock(kl);
+  s.tech = {price: t.price, ma20: t.ma[20], ma60: t.ma[60], ma250: t.ma[250], rsi: t.rsi, vol_ratio: t.vol_ratio, chg5: t.chg5, chg20: t.chg20, bull_align: t.bull_align};
+  const fin = await finAStockJS(code);
+  ['pe_ttm', 'pb_mrq', 'peg', 'board', 'roe', 'gross_margin', 'cf_ratio', 'np_growth_ttm', 'growth_q', 'nb_ratio', 'nb_date', 'debt_ratio'].forEach(k => { if (fin[k] !== undefined) s[k] = fin[k]; });
+  const [pePct, pbPct] = pctileJS(kl, fin, t.price);
+  s.pe_pct = pePct; s.pb_pct = pbPct;
+  if (fin.div_per_share && t.price) s.div_yield = fin.div_per_share / t.price * 100;
+  if (s.pe_ttm && DATA.hs300 && DATA.hs300.pe_approx) s.rel_pe = s.pe_ttm / DATA.hs300.pe_approx;
+  const full = Object.assign({}, s, {tech: t});
+  const [A, B, veto, reasons] = scoreStockJS(full);
+  s.scoreA = A; s.scoreB = B; s.veto = veto; s.reasons = reasons;
+  return s;
+}
+async function scoreHKStock(code){
+  const s = {code: code, name: code, market: 'HK', type: '股票', state: DATA.market_state};
+  const kl = await txKline('hk' + code);
+  if (kl.length < 30) throw new Error('K线数据不足');
+  const t = techBlock(kl);
+  s.name = code; s.chg = t.chg5 != null && kl.length >= 2 ? (kl[kl.length - 1][1] / kl[kl.length - 2][1] - 1) * 100 : null;
+  s.tech = {price: t.price, ma20: t.ma[20], ma60: t.ma[60], ma250: t.ma[250], rsi: t.rsi, vol_ratio: t.vol_ratio, chg5: t.chg5, chg20: t.chg20, bull_align: t.bull_align};
+  const full = Object.assign({}, s, {tech: t});
+  const [A, B, veto, reasons] = scoreStockJS(full);
+  s.scoreA = A; s.scoreB = B; s.veto = veto; s.reasons = reasons;
+  return s;
+}
+function loadFundJS(code){
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://fund.eastmoney.com/pingzhongdata/' + code + '.js?v=' + Date.now();
+    sc.onload = () => resolve();
+    sc.onerror = () => reject(new Error('基金数据加载失败'));
+    document.head.appendChild(sc);
+  });
+}
+async function scoreFundJS(code){
+  await loadFundJS(code);
+  const name = window.fS_name, rate = window.fund_Rate != null ? parseFloat(window.fund_Rate) : null;
+  const acw = window.Data_ACWorthTrend || [];
+  const pts = [];
+  acw.forEach(p => {
+    if (Array.isArray(p) && p[1]) pts.push([p[0], p[1]]);
+    else if (p && p.y) pts.push([p.x, p.y]);
+  });
+  if (!pts.length) throw new Error('该基金无净值数据');
+  const now = pts[pts.length - 1][0];
+  const retY = y => {
+    const target = now - y * 365.25 * 86400000;
+    let base = null;
+    for (const [x, v] of pts){ if (x <= target) base = v; else break; }
+    if (base === null) return null;
+    const yrs = (now - target) / (365.25 * 86400000);
+    return (Math.pow(pts[pts.length - 1][1] / base, 1 / Math.max(yrs, 0.01)) - 1) * 100;
+  };
+  const cut = now - 3 * 365.25 * 86400000;
+  let mdd = 0, peak = -1;
+  pts.filter(p => p[0] >= cut).forEach(p => { peak = Math.max(peak, p[1]); if (peak > 0) mdd = Math.max(mdd, (peak - p[1]) / peak * 100); });
+  let scale = null;
+  try { const fl = window.Data_fluctuationScale; if (fl && fl.series) scale = fl.series[fl.series.length - 1].y; } catch(e){}
+  let mgrYears = null, mgrName = null;
+  try {
+    const mgr = window.Data_currentFundManager;
+    if (mgr && mgr.length){
+      mgrName = mgr[0].name;
+      const wt = mgr[0].workTime || '';
+      const ym = wt.match(/(\d+)年/), dm = wt.match(/(\d+)天/);
+      mgrYears = (ym ? parseInt(ym[1]) : 0) + (dm ? parseInt(dm[1]) / 365 : 0);
+    }
+  } catch(e){}
+  const r3 = retY(3);
+  const dims = [];
+  let r = ladder(r3, [[15, 30], [10, 24], [7, 19], [4, 14], [0, 8]]);
+  dims.push({name: '近3年年化收益', score: r[0], max: r[1], detail: r3 != null ? r3.toFixed(1) + '%' : '成立不足3年'});
+  const mddScore = mdd <= 10 ? 25 : mdd <= 15 ? 20 : mdd <= 20 ? 15 : mdd <= 25 ? 10 : mdd <= 35 ? 5 : 2;
+  dims.push({name: '最大回撤控制(3年)', score: mddScore, max: 25, detail: `最大回撤${mdd.toFixed(1)}%`});
+  r = ladder(rate === null ? -9 : -rate, [[0, 20], [-0.15, 17], [-0.6, 12], [-1.0, 8], [-9, 4]]);
+  dims.push({name: '申购费率', score: r[0], max: r[1], detail: rate !== null ? `现费率${rate}%` : '缺失'});
+  r = ladder(scale, [[100, 10], [50, 8], [20, 6], [5, 4], [1, 2]]);
+  dims.push({name: '基金规模', score: r[0], max: r[1], detail: scale != null ? `${Number(scale).toFixed(1)}亿元` : '缺失'});
+  r = ladder(mgrYears, [[5, 15], [3, 11], [1, 6], [0, 3]]);
+  dims.push({name: '经理任期', score: r[0], max: r[1], detail: mgrYears != null ? `${mgrName} ${mgrYears.toFixed(1)}年` : '缺失'});
+  const got = dims.filter(d => d.score != null).reduce((a, d) => a + d.score, 0);
+  const avail = dims.filter(d => d.score != null).reduce((a, d) => a + d.max, 0);
+  return { code: code, name: name || code, type: '基金', market: '基金',
+    ret1: retY(1), ret3: r3, ret5: retY(5), mdd3: mdd, fee: rate, scale: scale, mgr: mgrName,
+    nav_date: new Date(now).toISOString().slice(0, 10),
+    scoreF: {total: avail ? Math.round(got / avail * 100) : null, dims: dims} };
+}
+async function onDemand(){
+  const code = $('odCode').value.trim();
+  const type = $('odType').value;
+  const st = $('odStatus');
+  if (!/^\d{5,6}$/.test(code)){ st.textContent = '请输入 5 位（港股）或 6 位（A股/基金）代码'; return; }
+  $('odBtn').disabled = true;
+  st.textContent = '正在抓取数据评分，约需 10 秒…';
+  try {
+    let kind = type;
+    if (kind === 'auto'){
+      if (code.length === 5) kind = 'HK';
+      else if ((DATA.all_a || []).some(r => r.code === code)) kind = 'A';
+      else kind = 'FUND';
+    }
+    if (kind === 'A'){
+      const poolHit = (DATA.stocks || []).find(r => r.code === code);
+      if (poolHit && type === 'auto'){ showStock(poolHit); st.textContent = '该股已在评分池，直接打开'; return; }
+      const s = await scoreAStock(code);
+      DATA.stocks = DATA.stocks || [];
+      DATA.stocks = DATA.stocks.filter(r => r.code !== code);
+      DATA.stocks.unshift(s);
+      document.querySelector('[data-tab="scored"]').click();
+      showStock(s);
+      st.textContent = `已评分并加入评分池顶部：${s.name} 质量分 ${s.scoreA.total} · 前置分 ${s.scoreB.total}`;
+    } else if (kind === 'HK'){
+      const s = await scoreHKStock(code);
+      const known = {'03690': '美团-W', '01810': '小米集团-W', '00700': '腾讯控股', '09988': '阿里巴巴-W'};
+      if (known[code]) s.name = known[code];
+      DATA.hk = DATA.hk || [];
+      DATA.hk = DATA.hk.filter(r => r.code !== code);
+      DATA.hk.unshift(s);
+      document.querySelector('[data-tab="scored"]').click();
+      showStock(s);
+      st.textContent = `已评分：${s.name} 质量分 ${s.scoreA.total}（港股财务未接入，按可用维度归一化）`;
+    } else {
+      const f = await scoreFundJS(code);
+      DATA.funds = DATA.funds || [];
+      DATA.funds = DATA.funds.filter(r => r.code !== code);
+      DATA.funds.unshift(f);
+      document.querySelector('[data-tab="funds"]').click();
+      showFund(f);
+      st.textContent = `已评分并加入基金列表顶部：${f.name} 基金分 ${f.scoreF.total}`;
+    }
+  } catch(e){
+    st.textContent = '评分失败：' + e.message + '（请确认代码正确，或稍后重试）';
+  } finally {
+    $('odBtn').disabled = false;
+  }
+}
+$('odCode').addEventListener('keydown', e => { if (e.key === 'Enter') onDemand(); });
 </script>
 </body>
 </html>

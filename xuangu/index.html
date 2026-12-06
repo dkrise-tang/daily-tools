@@ -83,8 +83,8 @@ details ul{margin-left:18px}
 </div>
 
 <div class="filters" style="border-color:#2c5a8a">
-  <div class="f"><label>🔍 单只即时评分（任意股票/基金，输入代码现抓现算）</label>
-  <input type="text" id="odCode" placeholder="如 600519 / 03690 / 050025" style="width:190px"></div>
+  <div class="f"><label>🔍 单只即时评分（任意股票/基金，输入代码或名称现抓现算）</label>
+  <span style="position:relative;display:inline-block"><input type="text" id="odCode" placeholder="如 600519 / 茅台 / 美团 / 标普500" style="width:230px" autocomplete="off"><span id="odSugg" style="display:none;position:absolute;left:0;top:100%;z-index:60;min-width:260px;background:var(--card2);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5)"></span></span></div>
   <div class="f"><label>类型</label><select id="odType" style="width:110px"><option value="auto">自动判断</option><option value="A">A股</option><option value="HK">港股</option><option value="FUND">基金</option></select></div>
   <button class="btn" id="odBtn" onclick="onDemand()">立即评分</button>
   <span class="dim" id="odStatus" style="align-self:center"></span>
@@ -769,11 +769,83 @@ async function scoreFundJS(code){
     nav_date: new Date(now).toISOString().slice(0, 10),
     scoreF: {total: avail ? Math.round(got / avail * 100) : null, dims: dims} };
 }
+/* ---- 名称 → 代码 解析（A股本地名单 + 东财搜索建议） ---- */
+let odCands = [];
+function emSuggest(q){
+  return new Promise(res => {
+    const cb = 'odCb' + Date.now();
+    const sc = document.createElement('script');
+    const to = setTimeout(() => { cleanup(); res([]); }, 6000);
+    function cleanup(){ clearTimeout(to); try { delete window[cb]; } catch(e){ window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); }
+    window[cb] = d => { cleanup(); res(((d.QuotationCodeTable || {}).Data) || []); };
+    sc.src = 'https://searchapi.eastmoney.com/api/suggest/get?input=' + encodeURIComponent(q) + '&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&cb=' + cb;
+    sc.onerror = () => { cleanup(); res([]); };
+    document.head.appendChild(sc);
+  });
+}
+async function resolveName(q){
+  const out = [], seen = new Set();
+  const push = (code, name, kind) => { const k = kind + ':' + code; if (!seen.has(k)){ seen.add(k); out.push({code, name, kind}); } };
+  (DATA.all_a || []).forEach(r => { if (r.name && r.name.includes(q)) push(r.code, r.name, 'A'); });
+  (DATA.hk || []).forEach(r => { if (r.name && r.name.includes(q)) push(r.code, r.name, 'HK'); });
+  (DATA.funds || []).forEach(r => { if (r.name && r.name.includes(q)) push(r.code, r.name, 'FUND'); });
+  try {
+    const rows = await emSuggest(q);
+    rows.forEach(r => {
+      const kind = r.Classify === 'AStock' ? 'A' : r.Classify === 'HK' ? 'HK' : r.Classify === 'OTCFUND' ? 'FUND' : null;
+      if (kind) push(r.Code, r.Name, kind);
+    });
+  } catch(e){}
+  const sc = c => {
+    let s = 0;
+    if (c.name === q) s += 100;
+    else if (c.name.startsWith(q)) s += 60;
+    else if (c.name.includes(q)) s += 30;
+    if (c.kind === 'HK' && /^8/.test(c.code)) s -= 50;
+    if (c.kind === 'HK' && parseInt(c.code, 10) < 10000) s += 10;
+    return s;
+  };
+  return out.sort((a, b) => sc(b) - sc(a)).slice(0, 8);
+}
+function renderSugg(){
+  const box = $('odSugg');
+  if (!odCands.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  const kindName = {A: 'A股', HK: '港股', FUND: '基金'};
+  box.innerHTML = odCands.map((c, i) =>
+    `<div data-odpick="${i}" style="padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)"><b>${c.name}</b> <span style="color:var(--sub)">${c.code} · ${kindName[c.kind]}</span></div>`).join('');
+  box.style.display = 'block';
+  box.querySelectorAll('[data-odpick]').forEach(el => el.addEventListener('mousedown', ev => {
+    ev.preventDefault();
+    pickCand(odCands[parseInt(el.getAttribute('data-odpick'), 10)]);
+  }));
+}
+function pickCand(c){
+  if (!c) return;
+  $('odCode').value = c.code;
+  $('odType').value = c.kind;
+  $('odSugg').style.display = 'none';
+  onDemand();
+}
+let odTimer = null;
 async function onDemand(){
-  const code = $('odCode').value.trim();
-  const type = $('odType').value;
+  let code = $('odCode').value.trim();
+  let type = $('odType').value;
   const st = $('odStatus');
-  if (!/^\d{5,6}$/.test(code)){ st.textContent = '请输入 5 位（港股）或 6 位（A股/基金）代码'; return; }
+  if (!/^\d+$/.test(code)){
+    if (!code){ st.textContent = '请输入代码或名称'; return; }
+    st.textContent = '正在按名称查找…';
+    const cands = await resolveName(code);
+    odCands = cands; renderSugg();
+    if (cands.length && (cands.length === 1 || cands[0].name === code)){
+      pickCand(cands[0]);
+    } else if (cands.length){
+      st.textContent = '找到多个匹配，请在下拉里点选一个';
+    } else {
+      st.textContent = '没找到这个名称，换个关键词或直接输代码';
+    }
+    return;
+  }
+  if (!/^\d{5,6}$/.test(code)){ st.textContent = '代码应为 5 位（港股）或 6 位（A股/基金）'; return; }
   $('odBtn').disabled = true;
   st.textContent = '正在抓取数据评分，约需 10 秒…';
   try {
@@ -818,7 +890,19 @@ async function onDemand(){
     $('odBtn').disabled = false;
   }
 }
-$('odCode').addEventListener('keydown', e => { if (e.key === 'Enter') onDemand(); });
+$('odCode').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const v = $('odCode').value.trim();
+  if (odCands.length && !/^\d+$/.test(v) && $('odSugg').style.display !== 'none') pickCand(odCands[0]);
+  else onDemand();
+});
+$('odCode').addEventListener('input', () => {
+  const v = $('odCode').value.trim();
+  clearTimeout(odTimer);
+  if (!v || /^\d+$/.test(v)){ odCands = []; renderSugg(); return; }
+  odTimer = setTimeout(async () => { odCands = await resolveName(v); renderSugg(); }, 250);
+});
+document.addEventListener('click', e => { if (e.target !== $('odCode')) $('odSugg').style.display = 'none'; });
 </script>
 </body>
 </html>

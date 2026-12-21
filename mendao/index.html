@@ -108,6 +108,20 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
 .caliber-btn small{pointer-events:none}
 .inactive-box{opacity:.55}
 @media(max-width:760px){.seg-toggle{flex-wrap:wrap}.seg-toggle button{flex:1 1 30%}}
+
+/* 三大模块与导航 */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+.module-nav{position:sticky;top:0;z-index:50;display:flex;gap:8px;padding:10px 0;background:var(--bg);margin:4px 0 6px}
+.module-nav a{flex:1;text-align:center;padding:10px 6px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.module-nav a.active{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.module{scroll-margin-top:72px;margin-top:26px}
+.module:first-of-type{margin-top:8px}
+.module-head{display:flex;align-items:center;gap:12px;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.module-head .no{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+.module-head h2{margin:0;font-size:20px;line-height:1.25}
+.module-head p{margin:2px 0 0;font-size:13px;opacity:.92}
+@media(max-width:760px){.module-nav a{font-size:14px;padding:9px 2px}.module-head h2{font-size:18px}}
 </style>
 </head>
 <body>
@@ -116,9 +130,17 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
   <p class="sub">成本按五组归类：<strong>1 车辆成本 · 2 油价及其他费用 · 3 司机等人员成本 · 4 提送货、装卸成本 · 5 隐形成本和毛利</strong>。报价模式分整车 / 零担，报价方式可按元/吨公里、元/公斤、元/立方出价。</p>
   <div class="notice"><strong>使用说明：</strong>本页参数均为示例值（柴油价、零担费率对过公开参考，其余为常规量级），<strong>待用真实招采 / 运营数据校准</strong>；不公布任何单一承运商底价。全部参数改动自动保存在<strong>本机浏览器</strong>（每台设备、每位访问者各自一份，互不影响），与「北京门店配送报价计算器」完全独立、不共用参数。价格为<strong>不含税测算口径</strong>，含税价 = 不含税 × 1.09。</div>
 
-  <!-- ① 报价模式与报价方式 -->
+  <nav class="module-nav" aria-label="模块导航">
+    <a href="#module-quote" data-nav="module-quote" class="active">① 报价</a>
+    <a href="#module-params" data-nav="module-params">② 所有参数</a>
+    <a href="#module-batch" data-nav="module-batch">③ 批量导入报价</a>
+  </nav>
+
+  <section class="module" id="module-quote">
+    <div class="module-head"><div class="no">1</div><div><h2>模块一 · 报价</h2><p>本票输入 → 报价结果 → 行情</p></div></div>
+  <!-- 模块一 · 报价模式与报价方式 -->
   <div class="card">
-    <h2>① 报价模式与报价方式</h2>
+    <h2>报价模式与报价方式</h2>
     <h3 style="margin-top:6px">报价模式</h3>
     <div class="seg-toggle">
       <button type="button" id="modeFtl">整车<small style="display:block;font-weight:400;font-size:12px;line-height:1.5;color:var(--muted)">干线 = 车公里成本拆解（组1+2+3）× 距离 ＋ 组4装卸费（无提送货费）＋ 组5隐形成本</small></button>
@@ -133,10 +155,10 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
     <p class="hint" style="margin-bottom:0">三种方式都是同一建议总价的折合单价：元/吨公里 = 建议价 ÷（计费吨数 × 干线距离 km）；元/公斤 = 建议价 ÷ 计费重 kg；元/立方 = 建议价 ÷ 体积 m³。切换只换单价呈现，不改变总价；结果区与批量表同步刷新。</p>
   </div>
 
-  <!-- ② 本票输入 -->
+  <!-- 模块一 · 本票输入 -->
   <div class="card">
-    <h2>② 本票输入 · 线路与货量</h2>
-    <p class="hint">计费重量取实重与体积重较大值，体积系数在第 4 组参数里（默认 250 kg/m³）。</p>
+    <h2>本票输入 · 线路与货量</h2>
+    <p class="hint">计费重量取实重与体积重较大值，体积系数在模块二第 4 组参数里（默认 250 kg/m³）。</p>
     <div class="frow frow4">
       <div class="field"><label for="f_from">始发城市</label><input id="f_from" type="text" value="北京"></div>
       <div class="field"><label for="f_to">目的城市</label><input id="f_to" type="text" value="上海"></div>
@@ -155,8 +177,67 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
     <div class="bill-note" id="billNote"></div>
   </div>
 
-  <!-- ③ 参数区五组 -->
-  <h2 style="font-size:18px;margin:18px 0 4px">③ 成本参数（五组）</h2>
+  <!-- 模块一 · 报价结果 -->
+  <div class="card">
+    <h2>报价结果</h2>
+    <p class="hint" id="resultMeta"></p>
+    <div class="big-total">
+      <div class="big-box"><div class="k">完全成本（底线，元/票）</div><div class="v" id="r_cost">—</div></div>
+      <div class="big-box"><div class="k">建议总价（元/票）</div><div class="v" id="r_price">—</div></div>
+      <div class="big-box"><div class="k" id="r_unit_label">对外单价（元/吨公里）</div><div class="v" id="r_unit">—</div></div>
+      <div class="big-box"><div class="k">折合元/吨（不含税）</div><div class="v" id="r_perton">—</div></div>
+      <div class="big-box"><div class="k">含税元/吨（×1.09）</div><div class="v" id="r_perton_tax">—</div></div>
+    </div>
+    <h3>成本构成（按五组）</h3>
+    <table>
+      <thead><tr><th>成本组 / 明细</th><th>金额（元）</th><th>占比</th><th>计算口径</th></tr></thead>
+      <tbody id="segBody"></tbody>
+    </table>
+    <div id="bars" style="margin-top:10px"></div>
+    <p class="hint" id="trunkNote" style="margin-top:10px"></p>
+    <h3>整车（包车） vs 零担 · 同票对比</h3>
+    <p class="hint">同一票货两种口径同屏对比：<strong>整车</strong>干线按车公里 × 距离、组 4 只有装卸费（包车计，至少 1 整车，计费重超整车实载向上取整；与上方主结果整车模式未满载时的份额分摊不同，满载时一致）；<strong>零担</strong>干线按费率 × 计费吨数 × 距离（不低于最低收费）、组 4 含提送货与装卸并按拼配票数分摊。返程配货率两口径共用手工值。</p>
+    <div id="modeCompare"></div>
+  </div>
+
+  <!-- 模块一 · 行情 -->
+  <div class="card">
+    <h2>行情 · 京沪样板线</h2>
+    <p class="hint">北京—上海，干线距离约 1300 km（约数）。每条数据强制带口径标签：<strong>站到站 ≠ 门到门</strong>，同线不同口径可差数倍，不可直接混比。</p>
+    <div class="notice" style="margin-top:0"><strong>数据边界：</strong>真实成交价（满帮等平台内成交、承运商合同价）<strong>没有公开通道</strong>，本页只有公布价与公开样本，不能冒充成交价。下单前请以自有询价与合同数据校准。</div>
+    <div id="presetMarket"></div>
+    <h3>我的样本库（存本机）</h3>
+    <p class="hint">手动录入你询到的价：同线路 + 同类型 + 同口径 + 同单位满 3 条，自动算 P25 / P50 / P75。</p>
+    <div id="sampleStats"></div>
+    <div id="sampleList"></div>
+    <details>
+      <summary>＋ 新增一条行情样本</summary>
+      <div class="frow" style="margin-top:8px">
+        <div class="field"><label for="s_line">线路</label><input id="s_line" type="text" value="北京—上海" placeholder="如 北京—上海"></div>
+        <div class="field"><label for="s_price">价格（数字）</label><input id="s_price" type="number" min="0" step="0.01" placeholder="如 1.80"></div>
+      </div>
+      <div class="frow">
+        <div class="field"><label for="s_mode">类型</label><select id="s_mode"><option>零担</option><option>整车</option></select></div>
+        <div class="field"><label for="s_caliber">口径</label><select id="s_caliber"><option>门到门</option><option>站到站</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="field"><label for="s_unit">单位</label><select id="s_unit"><option>元/kg</option><option>元/吨</option><option>元/车</option><option>元/吨公里</option></select></div>
+        <div class="field"><label for="s_type">价格类型</label><select id="s_type"><option>公开样本</option><option>公布价</option><option>自有询价</option><option>成交样本</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="field"><label for="s_source">来源</label><input id="s_source" type="text" placeholder="如 某专线官网 / 电话询价"></div>
+        <div class="field"><label for="s_date">日期</label><input id="s_date" type="date" value="2026-12-01"></div>
+      </div>
+      <button type="button" class="btn" id="addSampleBtn">保存样本</button>
+      <span class="toast" id="sampleToast"></span>
+    </details>
+  </div>
+
+  </section>
+
+  <section class="module" id="module-params">
+    <div class="module-head"><div class="no">2</div><div><h2>模块二 · 所有参数</h2><p>五组参数：车辆 · 油价及其他 · 司机等人员 · 提送货装卸 · 隐形成本和毛利</p></div></div>
+  <!-- 模块二 · 五组参数 -->
   <p class="sub">全部可改、自动存本机。整车干线成本 =（组 1 + 组 2 + 组 3 的元/km）× 距离 × 车辆份额 × 返程系数；零担干线走组 2 的零担费率。</p>
   <div class="param-grid">
 
@@ -217,8 +298,8 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
 
     <div class="card span2">
       <h2>组 4 · 提送货、装卸成本</h2>
-      <p class="hint">口径只有两个：<strong>整车</strong>没有提送货费、只有装卸费；<strong>零担</strong>有提送货费和装卸（操作）费，提货 / 配送按同趟拼配票数分摊。返程配货率手工填写，整车、零担共用同一个值。此处口径与顶部报价模式双向同步。</p>
-      <h3 style="margin-top:6px">口径（与顶部报价模式同步）</h3>
+      <p class="hint">口径只有两个：<strong>整车</strong>没有提送货费、只有装卸费；<strong>零担</strong>有提送货费和装卸（操作）费，提货 / 配送按同趟拼配票数分摊。返程配货率手工填写，整车、零担共用同一个值。此处口径与模块一报价模式双向同步。</p>
+      <h3 style="margin-top:6px">口径（与模块一报价模式同步）</h3>
       <div class="caliber-row">
         <button type="button" class="caliber-btn" data-caliber="ftl">整车口径<small>无提送货费 · 只有装卸费（元/车）</small></button>
         <button type="button" class="caliber-btn active" data-caliber="ltl">零担口径<small>提送货费 + 装卸费 · 按拼配票数分摊</small></button>
@@ -275,34 +356,26 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
     <span class="toast" id="saveToast"></span>
   </div>
 
-  <!-- ④ 结果区 -->
   <div class="card">
-    <h2>④ 报价结果</h2>
-    <p class="hint" id="resultMeta"></p>
-    <div class="big-total">
-      <div class="big-box"><div class="k">完全成本（底线，元/票）</div><div class="v" id="r_cost">—</div></div>
-      <div class="big-box"><div class="k">建议总价（元/票）</div><div class="v" id="r_price">—</div></div>
-      <div class="big-box"><div class="k" id="r_unit_label">对外单价（元/吨公里）</div><div class="v" id="r_unit">—</div></div>
-      <div class="big-box"><div class="k">折合元/吨（不含税）</div><div class="v" id="r_perton">—</div></div>
-      <div class="big-box"><div class="k">含税元/吨（×1.09）</div><div class="v" id="r_perton_tax">—</div></div>
-    </div>
-    <h3>成本构成（按五组）</h3>
-    <table>
-      <thead><tr><th>成本组 / 明细</th><th>金额（元）</th><th>占比</th><th>计算口径</th></tr></thead>
-      <tbody id="segBody"></tbody>
-    </table>
-    <div id="bars" style="margin-top:10px"></div>
-    <p class="hint" id="trunkNote" style="margin-top:10px"></p>
-    <h3>整车（包车） vs 零担 · 同票对比</h3>
-    <p class="hint">同一票货两种口径同屏对比：<strong>整车</strong>干线按车公里 × 距离、组 4 只有装卸费（包车计，至少 1 整车，计费重超整车实载向上取整；与上方主结果整车模式未满载时的份额分摊不同，满载时一致）；<strong>零担</strong>干线按费率 × 计费吨数 × 距离（不低于最低收费）、组 4 含提送货与装卸并按拼配票数分摊。返程配货率两口径共用手工值。</p>
-    <div id="modeCompare"></div>
+    <h2>核算口径备忘</h2>
+    <p class="hint" style="margin-bottom:6px">· 五组归类：组 1 车辆（折旧 / 保险 / 维保）、组 2 油价及其他（油费 / 路桥；零担干线费也归本组）、组 3 司机等人员、组 4 提送装卸（提货 / 始发 / 目的 / 配送 / 回单）、组 5 隐形与毛利（退货预提 / 货损 / 资金 / 管理 / 毛利率）。整车干线 =（组 1+2+3 元/km）× 距离 × 车辆份额 × 返程系数；零担干线 = max（费率 × 计费吨数 × 距离，最低收费）× 返程系数，费率已含车辆与司机，组 1、组 3 不重复计。<br>
+    · 报价方式换算：元/吨公里 = 建议价 ÷（计费吨数 × 距离），元/公斤 = 建议价 ÷ 计费重 kg，元/立方 = 建议价 ÷ 体积 m³；折合元/吨按实重吨数、含税 ×1.09。三种方式同源于同一总价，选哪种看客户习惯。<br>
+    · 底线价（完全成本）只跟资源、线路与整合量走；装载与货量变化改变的是单位经济性（元/kg、元/吨公里），不是凭空降总价。<br>
+    · 退货预提 = 退货率 × 逆向全程成本；逆向成本按正向「提货 + 干线 + 配送」三段之和 × 逆向系数（默认 1.3，逆向无规模效应）自动估算，归组 5。<br>
+    · 回单不只是 ¥10 手续费：合同若「见回单付款」，回单周期会拉长实际账期，资金成本请把回单天数并入账期一起算。<br>
+    · 报价先定清含税口径：运输服务增值税 9%，本页价格为不含税测算口径，对外报价时请另行确认。<br>
+    · 口径只有整车 / 零担两个，与模块一报价模式同步：整车没有提送货费、只有始发 / 目的装卸费（元/车）；零担有提送货费（元/趟 ÷ 同趟拼配票数）和装卸（操作）费（元/kg），不含分拣中心固定摊销。返程配货率手工填写、两口径共用。整车 vs 零担对比中整车按包车（至少 1 车）计，临界计费重 = 车公里成本 × 1000 ÷ 零担费率（1 车实载内、最低收费不触发时）。<br>
+    · 批量逐行参数：模板「返程配货率 %」填了覆盖模块二第 4 组手工返程率、「货损率 ‰」填了覆盖全局货损率，空着用手工 / 全局值，同一行主建议价与双模式价口径一致；批量逐行口径由每行干线模式决定（整车行只算装卸、零担行算提送+装卸+拼配）；导入后改模块二参数，点「按当前参数重算」刷新结果，逐行覆盖继续生效。</p>
   </div>
+  </section>
 
-  <!-- ⑤ 批量导入 -->
+  <section class="module" id="module-batch">
+    <div class="module-head"><div class="no">3</div><div><h2>模块三 · 批量导入报价</h2><p>模板下载 / 上传 / 粘贴，一次生成多票价格</p></div></div>
+  <!-- 模块三 · 批量导入报价 -->
   <div class="card" id="batchCard">
-    <h2>⑤ 批量导入 · 批量生成价格</h2>
-    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的五组模型和当前参数</strong>（含本机已保存的参数）计价；每行按其干线模式取组 4 构成（整车行只有装卸费、零担行含提送货与装卸并按拼配票数分摊），并按①所选报价方式多出一列单价。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出 CSV。</p>
-    <p class="hint" style="margin-bottom:2px">批量逐行口径由每行「干线模式」决定（整车 / 零担），缺省用页面当前模式：<strong id="b_caliber_label">零担</strong>。返程配货率用第 4 组手工值，模板逐行填了则覆盖该行。</p>
+    <h2>批量导入 · 批量生成价格</h2>
+    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的五组模型和当前参数</strong>（含本机已保存的参数）计价；每行按其干线模式取组 4 构成（整车行只有装卸费、零担行含提送货与装卸并按拼配票数分摊），并按模块一所选报价方式多出一列单价。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出 CSV。</p>
+    <p class="hint" style="margin-bottom:2px">批量逐行口径由每行「干线模式」决定（整车 / 零担），缺省用页面当前模式：<strong id="b_caliber_label">零担</strong>。返程配货率用模块二第 4 组手工值，模板逐行填了则覆盖该行。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">
       <label class="btn file-btn" for="b_file">上传 CSV / Excel</label>
       <input id="b_file" type="file" accept=".csv,.xlsx,.xls" style="display:none">
@@ -324,7 +397,7 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
       <textarea id="b_paste" class="batch-ta" rows="5" placeholder="从 Excel 复制表格（含表头）后粘贴到这里"></textarea>
       <button type="button" class="btn" id="b_pasteBtn">解析粘贴内容</button>
     </details>
-    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用上方全局参数）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用页面当前全局设置）、现有报价元（用于偏差诊断），以及两列<strong>逐行参数</strong>：<strong>返程配货率 %</strong>（0–100，填了覆盖第 4 组手工返程配货率、空着用手工值；别名：返程率 / 配货率）、<strong>货损率 ‰</strong>（填了覆盖全局货损率、空着用全局值；别名：保险费率）。逐行覆盖同时作用于该行主建议价与零担 / 整车双列，结果表「返程 % / 货损 ‰」两列显示实际生效值（标「逐行」为本行填写覆盖）。导入后改了全局参数，点结果下方「按当前参数重算」即可刷新，不用重新上传；切换①报价方式，单价列随之刷新。结果含折合元/吨（建议价 ÷ 实重吨数）与含税元/吨（×1.09）两列（按该行所选模式的主价格），并另加「零担建议价 / 整车建议价（包车）」双列同屏对比、标注更低者，导出 CSV 同步包含；双列各自按对应口径的组 4 构成计（零担列含提送+装卸+拼配，整车列只有装卸）。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
+    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用模块一本票输入的退货率）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用模块一当前模式）、现有报价元（用于偏差诊断），以及两列<strong>逐行参数</strong>：<strong>返程配货率 %</strong>（0–100，填了覆盖模块二第 4 组手工返程配货率、空着用手工值；别名：返程率 / 配货率）、<strong>货损率 ‰</strong>（填了覆盖全局货损率、空着用全局值；别名：保险费率）。逐行覆盖同时作用于该行主建议价与零担 / 整车双列，结果表「返程 % / 货损 ‰」两列显示实际生效值（标「逐行」为本行填写覆盖）。导入后改了模块二参数，点结果下方「按当前参数重算」即可刷新，不用重新上传；在模块一切换报价方式，单价列随之刷新。结果含折合元/吨（建议价 ÷ 实重吨数）与含税元/吨（×1.09）两列（按该行所选模式的主价格），并另加「零担建议价 / 整车建议价（包车）」双列同屏对比、标注更低者，导出 CSV 同步包含；双列各自按对应口径的组 4 构成计（零担列含提送+装卸+拼配，整车列只有装卸）。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
     <div id="batchSummary"></div>
     <div id="batchResult"></div>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -334,50 +407,8 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
     </div>
   </div>
 
-  <!-- 行业行情 -->
-  <div class="card">
-    <h2>行业行情 · 京沪样板线</h2>
-    <p class="hint">北京—上海，干线距离约 1300 km（约数）。每条数据强制带口径标签：<strong>站到站 ≠ 门到门</strong>，同线不同口径可差数倍，不可直接混比。</p>
-    <div class="notice" style="margin-top:0"><strong>数据边界：</strong>真实成交价（满帮等平台内成交、承运商合同价）<strong>没有公开通道</strong>，本页只有公布价与公开样本，不能冒充成交价。下单前请以自有询价与合同数据校准。</div>
-    <div id="presetMarket"></div>
-    <h3>我的样本库（存本机）</h3>
-    <p class="hint">手动录入你询到的价：同线路 + 同类型 + 同口径 + 同单位满 3 条，自动算 P25 / P50 / P75。</p>
-    <div id="sampleStats"></div>
-    <div id="sampleList"></div>
-    <details>
-      <summary>＋ 新增一条行情样本</summary>
-      <div class="frow" style="margin-top:8px">
-        <div class="field"><label for="s_line">线路</label><input id="s_line" type="text" value="北京—上海" placeholder="如 北京—上海"></div>
-        <div class="field"><label for="s_price">价格（数字）</label><input id="s_price" type="number" min="0" step="0.01" placeholder="如 1.80"></div>
-      </div>
-      <div class="frow">
-        <div class="field"><label for="s_mode">类型</label><select id="s_mode"><option>零担</option><option>整车</option></select></div>
-        <div class="field"><label for="s_caliber">口径</label><select id="s_caliber"><option>门到门</option><option>站到站</option></select></div>
-      </div>
-      <div class="frow">
-        <div class="field"><label for="s_unit">单位</label><select id="s_unit"><option>元/kg</option><option>元/吨</option><option>元/车</option><option>元/吨公里</option></select></div>
-        <div class="field"><label for="s_type">价格类型</label><select id="s_type"><option>公开样本</option><option>公布价</option><option>自有询价</option><option>成交样本</option></select></div>
-      </div>
-      <div class="frow">
-        <div class="field"><label for="s_source">来源</label><input id="s_source" type="text" placeholder="如 某专线官网 / 电话询价"></div>
-        <div class="field"><label for="s_date">日期</label><input id="s_date" type="date" value="2026-12-01"></div>
-      </div>
-      <button type="button" class="btn" id="addSampleBtn">保存样本</button>
-      <span class="toast" id="sampleToast"></span>
-    </details>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>核算口径备忘</h2>
-    <p class="hint" style="margin-bottom:6px">· 五组归类：组 1 车辆（折旧 / 保险 / 维保）、组 2 油价及其他（油费 / 路桥；零担干线费也归本组）、组 3 司机等人员、组 4 提送装卸（提货 / 始发 / 目的 / 配送 / 回单）、组 5 隐形与毛利（退货预提 / 货损 / 资金 / 管理 / 毛利率）。整车干线 =（组 1+2+3 元/km）× 距离 × 车辆份额 × 返程系数；零担干线 = max（费率 × 计费吨数 × 距离，最低收费）× 返程系数，费率已含车辆与司机，组 1、组 3 不重复计。<br>
-    · 报价方式换算：元/吨公里 = 建议价 ÷（计费吨数 × 距离），元/公斤 = 建议价 ÷ 计费重 kg，元/立方 = 建议价 ÷ 体积 m³；折合元/吨按实重吨数、含税 ×1.09。三种方式同源于同一总价，选哪种看客户习惯。<br>
-    · 底线价（完全成本）只跟资源、线路与整合量走；装载与货量变化改变的是单位经济性（元/kg、元/吨公里），不是凭空降总价。<br>
-    · 退货预提 = 退货率 × 逆向全程成本；逆向成本按正向「提货 + 干线 + 配送」三段之和 × 逆向系数（默认 1.3，逆向无规模效应）自动估算，归组 5。<br>
-    · 回单不只是 ¥10 手续费：合同若「见回单付款」，回单周期会拉长实际账期，资金成本请把回单天数并入账期一起算。<br>
-    · 报价先定清含税口径：运输服务增值税 9%，本页价格为不含税测算口径，对外报价时请另行确认。<br>
-    · 口径只有整车 / 零担两个，与顶部报价模式同步：整车没有提送货费、只有始发 / 目的装卸费（元/车）；零担有提送货费（元/趟 ÷ 同趟拼配票数）和装卸（操作）费（元/kg），不含分拣中心固定摊销。返程配货率手工填写、两口径共用。整车 vs 零担对比中整车按包车（至少 1 车）计，临界计费重 = 车公里成本 × 1000 ÷ 零担费率（1 车实载内、最低收费不触发时）。<br>
-    · 批量逐行参数：模板「返程配货率 %」填了覆盖第 4 组手工返程率、「货损率 ‰」填了覆盖全局货损率，空着用手工 / 全局值，同一行主建议价与双模式价口径一致；批量逐行口径由每行干线模式决定（整车行只算装卸、零担行算提送+装卸+拼配）；导入后改全局参数，点「按当前参数重算」刷新结果，逐行覆盖继续生效。</p>
-  </div>
   <footer>门到门长途报价计算器 · 与城配计算器独立 · 参数仅存本机浏览器（localStorage: mendao_params_v1）</footer>
 </div>
 
@@ -1038,6 +1069,25 @@ load();
 refreshModeButtons(); refreshQuoteUnitButtons();
 renderPresetMarket(); renderSamples();
 calc();
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var links = document.querySelectorAll(".module-nav a[data-nav]");
+var sections = [];
+for(var i=0;i<links.length;i++){ var el=document.getElementById(links[i].getAttribute("data-nav")); if(el) sections.push(el); }
+function setActive(id){
+  for(var i=0;i<links.length;i++){ links[i].classList.toggle("active", links[i].getAttribute("data-nav")===id); }
+}
+function onScroll(){
+  var probe = window.scrollY + 120, current = sections.length ? sections[0].id : null;
+  for(var i=0;i<sections.length;i++){ if(sections[i].offsetTop <= probe) current = sections[i].id; }
+  if(current) setActive(current);
+}
+window.addEventListener("scroll", onScroll, {passive:true});
+window.addEventListener("resize", onScroll);
+onScroll();
 })();
 </script>
 </body>

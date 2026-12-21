@@ -425,7 +425,7 @@ html{scroll-behavior:smooth}
   <!-- 模块三 · 批量导入报价 -->
   <div class="card" id="batchCard">
     <h2>批量导入 · 批量生成价格</h2>
-    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的五组模型和当前参数</strong>（含本机已保存的参数）计价；每行按其干线模式取组 4 构成（整车行只有装卸费、零担行含提送货（按提货车容量份额分摊，计费重满免提送门槛免收）与装卸（按元/吨 × 计费吨数，免提送时照收）），并同时给出元/吨公里、元/公斤、元/立方三列单价（按该行主建议价折算）。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出 CSV。结果表与导出 CSV 均按<strong>线路信息 → 成本 → 建议报价</strong>三块分组排列（成本块与建议报价块底色不同，一眼分开）。</p>
+    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的五组模型和当前参数</strong>（含本机已保存的参数）计价；每行按其干线模式取组 4 构成（整车行只有装卸费、零担行含提送货（按提货车容量份额分摊，计费重满免提送门槛免收）与装卸（按元/吨 × 计费吨数，免提送时照收）），并同时给出元/吨公里、元/公斤、元/立方三列单价（按该行主建议价折算）。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出。结果表与导出文件均按<strong>线路信息 → 成本 → 建议报价</strong>三块分组排列：<strong>导出 Excel（.xls）带三色底色分组</strong>（线路信息浅灰、成本琥珀、建议报价青绿，Excel / WPS 直接打开）；CSV 是纯文本格式、本身不带颜色，需要颜色请用 Excel 导出。</p>
     <p class="hint" style="margin-bottom:2px">批量逐行口径由每行「干线模式」决定（整车 / 零担），缺省用页面当前模式：<strong id="b_caliber_label">零担</strong>。返程配货率用模块二第 4 组手工值，模板逐行填了则覆盖该行。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">
       <label class="btn file-btn" for="b_file">上传 CSV / Excel</label>
@@ -453,7 +453,8 @@ html{scroll-behavior:smooth}
     <div id="batchResult"></div>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <button type="button" class="btn secondary" id="b_recalc" disabled>按当前参数重算</button>
-      <button type="button" class="btn" id="b_export" style="display:none">导出结果 CSV</button>
+      <button type="button" class="btn" id="b_export_xls" style="display:none">导出 Excel（带颜色分组）</button>
+      <button type="button" class="btn secondary" id="b_export" style="display:none">导出结果 CSV（无颜色）</button>
       <span class="toast" id="batchToast"></span>
     </div>
   </div>
@@ -1057,6 +1058,7 @@ function renderBatch(){
   html += "</tbody></table></div>";
   $("batchResult").innerHTML = html;
   $("b_export").style.display = batchResults.length ? "" : "none";
+  $("b_export_xls").style.display = batchResults.length ? "" : "none";
   $("b_recalc").disabled = !batchResults.length;
   var btns = document.querySelectorAll("[data-bring]");
   for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click", function(){
@@ -1154,11 +1156,10 @@ $("b_file").addEventListener("change", function(){
   }
   this.value = "";
 });
-$("b_export").addEventListener("click", function(){
-  if(!batchResults.length) return;
-  /* 导出列序与结果表分组一致：线路信息 → 成本 → 建议报价（列名不变，复制兜底共用同一 rows 自动同步） */
+/* 导出列序与结果表分组一致：线路信息(10列) → 成本(2列) → 建议报价(13列)；
+   CSV、带颜色 Excel、复制兜底共用同一份 rows，数值保证一致 */
+function buildExportRows(){
   var rows = [["线路","距离km","实重kg","体积m³","计费重量kg","计费胜出","干线模式","提送方式","返程配货率%（生效）","货损率‰（生效）","完全成本（底线）","干线段","建议价（按逐行模式）","元/吨公里","元/公斤","元/立方","折合元/吨（不含税）","含税元/吨（×1.09）","零担建议价","整车建议价（包车）","更低模式","现有报价","偏差%","诊断","状态/备注"]];
-  function csvq(v){ v=String(v===null||v===undefined?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
   batchResults.forEach(function(r){
     if(!r.ok){ var er=[r.line]; while(er.length<rows[0].length-1) er.push(""); er.push("错误："+r.reason); rows.push(er); return; }
     var overNote = (r.backhaulOverride||r.damageOverride)
@@ -1166,13 +1167,71 @@ $("b_export").addEventListener("click", function(){
       : "已计价";
     rows.push([r.line, r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, (r.mode==="ltl"?"零担":"整车"), r.deliveryLabel, fmtTrim(r.backhaulEff,1), fmtTrim(r.damageEff,2), r.cost.toFixed(2), r.trunk.toFixed(2), r.price.toFixed(2), (r.bw>0&&r.dist>0?(r.price/((r.bw/1000)*r.dist)).toFixed(4):""), (r.bw>0?(r.price/r.bw).toFixed(4):""), (r.volume>0?(r.price/r.volume).toFixed(2):""), r.perTon.toFixed(2), r.perTonTax.toFixed(2), r.ltlPrice.toFixed(2), r.ftlPrice.toFixed(2), r.cheaperMode, r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, overNote]);
   });
+  return rows;
+}
+function exportDateStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function rowsToTsv(rows){
+  return rows.map(function(row){ return row.map(function(c){ return String(c===null||c===undefined?"":c).replace(/[\t\r\n]/g," "); }).join("\t"); }).join("\n");
+}
+$("b_export").addEventListener("click", function(){
+  if(!batchResults.length) return;
+  var rows = buildExportRows();
+  function csvq(v){ v=String(v===null||v===undefined?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
   var lines = rows.map(function(row){ return row.map(csvq).join(","); });
-  var d = new Date(); var ds = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  downloadBlob("﻿"+lines.join("\n"), "门到门批量报价-"+ds+".csv", "text/csv;charset=utf-8");
+  downloadBlob("﻿"+lines.join("\n"), "门到门批量报价-"+exportDateStr()+".csv", "text/csv;charset=utf-8");
   showCsvFallback("批量报价结果（下载不到也能直接用）",
-    "已尝试下载 CSV 文件；如果没有开始下载（在应用内打开页面时，下载常被拦截），点下方「复制内容」，粘贴到 Excel 会自动分列。",
-    rows.map(function(row){ return row.map(function(c){ return String(c===null||c===undefined?"":c).replace(/[\t\r\n]/g," "); }).join("\t"); }).join("\n"));
+    "已尝试下载 CSV 文件（纯文本、不带颜色）；如果没有开始下载（在应用内打开页面时，下载常被拦截），点下方「复制内容」，粘贴到 Excel 会自动分列。需要颜色分组请用「导出 Excel（带颜色分组）」。",
+    rowsToTsv(rows));
   batchToast("已生成导出内容");
+});
+$("b_export_xls").addEventListener("click", function(){
+  if(!batchResults.length) return;
+  var rows = buildExportRows();
+  /* 三块配色与页面结果表一致：线路信息浅灰 / 成本琥珀 / 建议报价青绿 */
+  var grp = [
+    { span:10, name:"线路信息", headBg:"#E8EDF1", headInk:"#16202A", colBg:"#EDF1F5", cellBg:"#F7F9FB" },
+    { span:2,  name:"成本",     headBg:"#FDE68A", headInk:"#92400E", colBg:"#FEF3C7", cellBg:"#FFFBEB" },
+    { span:13, name:"建议报价", headBg:"#99E5D6", headInk:"#115E59", colBg:"#E6F4F1", cellBg:"#F2FAF7" }
+  ];
+  function grpOf(col){ return col<10 ? grp[0] : (col<12 ? grp[1] : grp[2]); }
+  /* 数值列保持数值格式（Excel 里可直接求和/计算），其余列按文本 */
+  var numCols = {1:1,2:1,3:1,4:1,8:1,9:1,10:1,11:1,12:1,13:1,14:1,15:1,16:1,17:1,18:1,19:1,21:1,22:1};
+  var numFmt = {13:"0.0000",14:"0.0000",15:"0.00",22:"0.0"};
+  var base = "border:1px solid #D9E1E8;padding:6px 8px;white-space:nowrap;font-size:11pt;";
+  var html = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel'><head><meta charset='utf-8'>"
+    + "<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>批量报价</x:Name><x:WorksheetOptions><x:FreezePanes/><x:FrozenNoSplit/><x:SplitHorizontal>2</x:SplitHorizontal><x:TopRowBottomPane>2</x:TopRowBottomPane></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->"
+    + "<style>table{border-collapse:collapse;font-family:'Microsoft YaHei','PingFang SC',sans-serif}</style></head><body><table>";
+  /* 第一行：分组标题（合并单元格） */
+  html += "<tr>";
+  grp.forEach(function(g){
+    html += "<th colspan='"+g.span+"' style='"+base+"background-color:"+g.headBg+";color:"+g.headInk+";font-size:13pt;font-weight:bold;text-align:center'>"+g.name+"</th>";
+  });
+  html += "</tr><tr>";
+  rows[0].forEach(function(h, i){
+    var g = grpOf(i);
+    html += "<th style='"+base+"background-color:"+g.colBg+";color:"+g.headInk+";font-weight:bold;text-align:center'>"+esc(h)+"</th>";
+  });
+  html += "</tr>";
+  for(var r=1;r<rows.length;r++){
+    html += "<tr>";
+    rows[r].forEach(function(c, i){
+      var g = grpOf(i);
+      var v = (c===null||c===undefined) ? "" : String(c);
+      var isNum = !!numCols[i] && v!=="" && isFinite(Number(v));
+      var style = base+"background-color:"+g.cellBg+";"
+        + (i===0 ? "text-align:left" : (isNum ? "text-align:right" : "text-align:center"))
+        + (isNum ? ";mso-number-format:'"+(numFmt[i]||"0.00")+"'" : "")
+        + (i===24 && v.indexOf("错误")===0 ? ";color:#B91C1C" : "");
+      html += "<td style='"+style+"'>"+esc(v)+"</td>";
+    });
+    html += "</tr>";
+  }
+  html += "</table></body></html>";
+  downloadBlob("﻿"+html, "门到门批量报价-"+exportDateStr()+".xls", "application/vnd.ms-excel;charset=utf-8");
+  showCsvFallback("批量报价结果 · Excel 带颜色分组（下载不到也能直接用）",
+    "已尝试下载 .xls 文件（线路信息浅灰 / 成本琥珀 / 建议报价青绿，Excel、WPS 直接打开）；如果没有开始下载（在应用内打开页面时，下载常被拦截），颜色只能随文件带走——可先点下方「复制内容」粘贴到 Excel 拿到数据（无颜色），或换系统浏览器打开本页再点导出拿到带颜色的文件。",
+    rowsToTsv(rows));
+  batchToast("已生成带颜色分组的 Excel 导出");
 });
 
 /* ---------- 初始化 ---------- */

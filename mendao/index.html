@@ -195,7 +195,8 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
         <div class="field"><label for="p_tonkm">零担干线费率（元/吨公里）</label><input id="p_tonkm" type="number" min="0" step="0.01" value="0.32"></div>
         <div class="field"><label for="p_ltlmin">零担最低收费（元/票）</label><input id="p_ltlmin" type="number" min="0" step="10" value="80"></div>
       </div>
-      <p class="hint" style="margin-bottom:0">零担干线成本 = max（费率 × 计费吨数 × 距离，最低收费）× 返程系数。长途重货零担公开参考约 0.32–0.34 元/吨公里，实际请以专线成交价校准。零担费率已含车辆与司机成本，零担模式下组 1、组 3 不再重复计。</p>
+      <div class="bill-note" id="ltlRefNote" aria-live="polite"></div>
+      <p class="hint" style="margin-bottom:0">零担干线成本 = max（费率 × 计费吨数 × 距离，最低收费）× 返程系数。长途重货零担公开参考约 0.32–0.34 元/吨公里，实际请以专线成交价校准。零担费率已含车辆与司机成本，零担模式下组 1、组 3 不再重复计。费率本身为手动填写的市场参数，不随成本参数自动改写，上行仅作对照参考。</p>
     </div>
 
     <div class="card">
@@ -623,6 +624,12 @@ function calc(){
   $("fuelKmNote").innerHTML = "组 2 小计 = <strong>¥"+fuelKm.toFixed(2)+" /km</strong>（油费 ¥"+kmc.fuel.toFixed(2)+" + 路桥 ¥"+kmc.toll.toFixed(2)+"）";
   $("driverKmNote").innerHTML = "组 3 小计 = <strong>¥"+kmc.driver.toFixed(2)+" /km</strong>（司机 "+fmt(num("p_drivercost",15000))+"/月 ÷ 月行驶 "+fmt1(num("p_monthkm",12000))+" km）";
   $("truckKmNote").innerHTML = "车公里成本总合成（组 1+2+3）= <strong>¥"+kmc.total.toFixed(2)+" /km</strong>，单程口径，返程靠返程系数摊。";
+  var loadTons = Math.max(1, num("p_truckload",33000))/1000;
+  var floorRate = loadTons>0 ? kmc.total/loadTons : 0;
+  var ltlRateNow = num("p_tonkm",0.32);
+  var multiple = floorRate>0 ? ltlRateNow/floorRate : 0;
+  var loadTonsText = (Math.round(loadTons*100)/100).toString();
+  $("ltlRefNote").innerHTML = "成本底线参考：当前车公里成本 ¥"+kmc.total.toFixed(2)+"/km ÷ 整车实载 "+loadTonsText+" 吨 = <strong>¥"+floorRate.toFixed(3)+" 元/吨公里</strong>（满载直发成本）；你填的零担费率 ¥"+ltlRateNow.toFixed(2)+" 是它的 <strong>"+multiple.toFixed(2)+" 倍</strong>。";
 
   var r = compute();
   $("resultMeta").textContent = $("f_from").value+" → "+$("f_to").value+" · "+r.dist+" km · 计费重 "+fmt1(r.bw)+" kg · "+(state.mode==="ltl"?"零担模式":"整车模式"+(state.factory?" · 厂到厂":""))+" · "+(PRESETS[state.preset]?PRESETS[state.preset].label:"自定义整合");

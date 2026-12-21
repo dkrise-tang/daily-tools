@@ -166,6 +166,23 @@ html{scroll-behavior:smooth}
 .module-head h2{margin:0;font-size:20px;line-height:1.25}
 .module-head p{margin:2px 0 0;font-size:13px;opacity:.92}
 @media(max-width:760px){.module-nav a{font-size:14px;padding:9px 2px}.module-head h2{font-size:18px}}
+
+/* 模块四 · 价格 Benchmark */
+@media(max-width:760px){.module-nav{flex-wrap:wrap}.module-nav a{flex:1 1 40%}.module{scroll-margin-top:128px}}
+.bm-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(min-width:960px){.bm-filters{grid-template-columns:repeat(3,1fr)}}
+.bm-filters .field{margin-bottom:0}
+.bm-pos{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700}
+.bm-pos.low{background:var(--warn-bg);color:var(--warn)}
+.bm-pos.in{background:var(--accent-soft);color:var(--accent)}
+.bm-pos.high{background:var(--danger-bg);color:var(--danger)}
+.bm-group{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.bm-group .gtitle{font-weight:700;font-size:15px}
+.bm-group .gstats{font-size:13.5px;margin-top:4px}
+.bm-group .gmeta{font-size:12.5px;color:var(--muted);margin-top:4px}
+.bench-save-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.bench-save-row .field{margin-bottom:0;flex:1;min-width:130px}
+#benchQuoteBox{font-size:13.5px}
 </style>
 </head>
 <body>
@@ -178,6 +195,7 @@ html{scroll-behavior:smooth}
     <a href="#module-quote" data-nav="module-quote" class="active">① 报价</a>
     <a href="#module-params" data-nav="module-params">② 所有参数</a>
     <a href="#module-batch" data-nav="module-batch">③ 批量导入报价</a>
+    <a href="#module-benchmark" data-nav="module-benchmark">④ 价格Benchmark</a>
   </nav>
 
   <section class="module" id="module-quote">
@@ -241,6 +259,14 @@ html{scroll-behavior:smooth}
           <div class="big-box"><div class="k">含税元/吨（×1.09）</div><div class="v" id="r_perton_tax">—</div></div>
         </div>
       </div>
+    </div>
+    <div class="bill-note" id="benchQuoteBox" aria-live="polite"></div>
+    <div class="bench-save-row">
+      <div class="field"><label for="bq_industry">存入Benchmark · 货品行业</label><input id="bq_industry" type="text" list="benchIndustries" placeholder="如 有色金属"></div>
+      <div class="field"><label for="bq_customer">客户（可空）</label><input id="bq_customer" type="text" placeholder="客户名"></div>
+      <div class="field"><label for="bq_source">来源类型</label><select id="bq_source"><option>我方报价</option><option>中标价</option><option>未中标价</option><option>客户成交价</option><option>行业价</option></select></div>
+      <button type="button" class="btn secondary" id="benchSaveQuoteBtn">存入Benchmark</button>
+      <span class="toast" id="benchSaveToast" style="margin-top:0"></span>
     </div>
     <h3>成本构成（按五组）</h3>
     <table>
@@ -478,7 +504,113 @@ html{scroll-behavior:smooth}
 
   </section>
 
-  <footer>门到门长途报价计算器 · 与城配计算器独立 · 参数仅存本机浏览器（localStorage: mendao_params_v1）</footer>
+  <section class="module" id="module-benchmark">
+    <div class="module-head"><div class="no">4</div><div><h2>模块四 · 价格 Benchmark</h2><p>行业价 / 客户成交价 / 我方报价沉淀，按线路、行业、区域、客户看价格水平</p></div></div>
+    <div class="notice" style="margin-top:0"><strong>红线：</strong>只出区间（P25 / P50 / P75 + 样本数），<strong>不公布单家底价</strong>。全部记录<strong>仅存本机浏览器</strong>（localStorage: mendao_benchmark_v1），换设备不会跟过去，请定期导出 CSV 备份；与模块一「我的样本库」相互独立。所有价格统一归一化到<strong>含税元/吨</strong>与<strong>元/吨公里</strong>两个可比口径（不含税 ×1.09、元/车 ÷ 货量吨、元/公斤 ×1000），原始值保留显示。样本少于 3 条只列原始记录、不给统计结论，避免假精确。</div>
+
+    <div class="card">
+      <h2>手工录入一条价格记录</h2>
+      <p class="hint">询价、成交、投标后随手记一条。区域按城市自动归类（华北 / 华东 / 华南 / 华中 / 西南 / 西北 / 东北），识别不了留空、可手选；改城市会重新自动归类。未中标价也是重要负样本——知道市场价在哪之下。</p>
+      <div class="frow frow4">
+        <div class="field"><label for="bm_from">始发城市</label><input id="bm_from" type="text" value="北京"></div>
+        <div class="field"><label for="bm_to">目的城市</label><input id="bm_to" type="text" value="上海"></div>
+        <div class="field"><label for="bm_fromRegion">始发区域（自动，可改）</label><select id="bm_fromRegion"></select></div>
+        <div class="field"><label for="bm_toRegion">目的区域（自动，可改）</label><select id="bm_toRegion"></select></div>
+      </div>
+      <div class="frow frow4">
+        <div class="field"><label for="bm_dist">距离（km）</label><input id="bm_dist" type="number" min="0" step="1" value="1300"></div>
+        <div class="field"><label for="bm_mode">模式</label><select id="bm_mode"><option>零担</option><option>整车</option></select></div>
+        <div class="field"><label for="bm_truck">车型</label><select id="bm_truck"><option>13米半挂</option><option>9.6米</option><option>17.5米</option><option>冷藏</option><option>其他</option></select></div>
+        <div class="field"><label for="bm_industry">货品行业（可手填）</label><input id="bm_industry" type="text" list="benchIndustries" placeholder="如 有色金属"></div>
+      </div>
+      <datalist id="benchIndustries">
+        <option value="有色金属"></option><option value="化工"></option><option value="快消"></option><option value="电商"></option><option value="汽车零部件"></option><option value="建材"></option><option value="食品冷链"></option><option value="其他"></option>
+      </datalist>
+      <div class="frow frow4">
+        <div class="field"><label for="bm_customer">客户（可空）</label><input id="bm_customer" type="text" placeholder="客户名，行业价可空"></div>
+        <div class="field"><label for="bm_price">价格值</label><input id="bm_price" type="number" min="0" step="0.01" placeholder="如 650"></div>
+        <div class="field"><label for="bm_unit">价格单位</label><select id="bm_unit"><option>元/吨</option><option>元/车</option><option>元/公斤</option></select></div>
+        <div class="field"><label for="bm_tons">货量（吨，单票或月量）</label><input id="bm_tons" type="number" min="0" step="0.1" placeholder="元/车折算必填"></div>
+      </div>
+      <div class="frow frow4">
+        <div class="field"><label for="bm_tax">含税</label><select id="bm_tax"><option>是</option><option>否</option></select></div>
+        <div class="field"><label for="bm_pickup">含提送</label><select id="bm_pickup"><option>是</option><option>否</option></select></div>
+        <div class="field"><label for="bm_load">含装卸</label><select id="bm_load"><option>是</option><option>否</option></select></div>
+        <div class="field"><label for="bm_paydays">账期（天，0 = 现付）</label><input id="bm_paydays" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="frow frow4">
+        <div class="field"><label for="bm_source">来源类型</label><select id="bm_source"><option>行业价</option><option>客户成交价</option><option>我方报价</option><option>中标价</option><option>未中标价</option><option>行业价（公开样本）</option><option>我方报价（成本口径）</option></select></div>
+        <div class="field"><label for="bm_date">日期</label><input id="bm_date" type="date"></div>
+        <div class="field"><label for="bm_note">备注</label><input id="bm_note" type="text" placeholder="口径补充、询价对象等"></div>
+      </div>
+      <button type="button" class="btn" id="bm_addBtn">保存这条记录</button>
+      <span class="toast" id="bm_toast"></span>
+    </div>
+
+    <div class="card">
+      <h2>批量导入 / 导出备份</h2>
+      <p class="hint">把历史报价表、客户价格表整表导进来：必填始发城市、目的城市、价格；区域空着按城市自动归类；含税 / 含提送 / 含装卸空着按「是」；价格单位空着按元/吨；模式空着按零担；日期空着按今天。元/车必须填货量吨才能折算。导出 CSV 含归一化的含税元/吨与元/吨公里两列，导出的文件可直接再导入（往返不丢字段）。文件只在本浏览器本地解析、不上传。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">
+        <label class="btn file-btn" for="bm_file">上传 CSV / Excel</label>
+        <input id="bm_file" type="file" accept=".csv,.xlsx,.xls" style="display:none">
+        <button type="button" class="btn secondary" id="bm_template">下载导入模板</button>
+        <button type="button" class="btn secondary" id="bm_export">导出全部记录 CSV（备份）</button>
+      </div>
+      <div id="bmFallback" style="display:none;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--accent-soft)">
+        <strong id="bmFallbackTitle" style="font-size:14px">表格内容</strong>
+        <p class="hint" id="bmFallbackHint" style="margin:4px 0 0"></p>
+        <textarea id="bmFallbackText" class="batch-ta" rows="4" readonly aria-label="可复制的表格内容"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn" id="bmCopyBtn">复制内容（粘贴到 Excel 自动分列）</button>
+          <button type="button" class="btn secondary" id="bmFallbackClose">收起</button>
+          <span class="toast" id="bmCopyToast" style="margin-top:0"></span>
+        </div>
+      </div>
+      <details>
+        <summary>从 Excel 粘贴导入</summary>
+        <textarea id="bm_paste" class="batch-ta" rows="5" placeholder="从 Excel 复制表格（含表头）后粘贴到这里"></textarea>
+        <button type="button" class="btn" id="bm_pasteBtn">解析并导入</button>
+      </details>
+      <p class="hint" id="bm_importStatus" style="margin-top:10px" aria-live="polite"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button type="button" class="btn danger-outline" id="bm_clearSeeds">清空种子数据</button>
+        <button type="button" class="btn danger-outline" id="bm_clearAll">清空全部记录</button>
+        <span class="hint" style="margin:0">种子 = 首次打开预置的公开样本锚（标注来源与日期，非真实成交）。清空后不会自动恢复，清空全部前建议先导出备份。</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>四维分析</h2>
+      <p class="hint">每组显示样本数、含税元/吨与元/吨公里的 P25 / P50 / P75、最新价与日期；样本少于 3 条只列原始记录。口径不同的记录别混比——用来源 / 含提送过滤收窄（如只看含提送的门到门价）。区域方向差（如西北→华东 vs 华东→西北）本质是返程货源差的价格映射，可反过来校准返程配货率假设。</p>
+      <div class="seg-toggle">
+        <button type="button" class="bm-dim-btn active" data-dim="line">by 线路</button>
+        <button type="button" class="bm-dim-btn" data-dim="industry">by 行业</button>
+        <button type="button" class="bm-dim-btn" data-dim="region">by 区域</button>
+        <button type="button" class="bm-dim-btn" data-dim="customer">by 客户</button>
+      </div>
+      <div class="bm-filters">
+        <div class="field"><label for="ba_source">来源类型过滤</label><select id="ba_source"><option value="">全部来源</option><option>行业价</option><option>行业价（公开样本）</option><option>客户成交价</option><option>我方报价</option><option>我方报价（成本口径）</option><option>中标价</option><option>未中标价</option></select></div>
+        <div class="field"><label for="ba_pickup">含提送过滤</label><select id="ba_pickup"><option value="">全部（门到门 + 站到站）</option><option value="是">只看含提送（门到门）</option><option value="否">只看不含提送（站到站）</option></select></div>
+      </div>
+      <div id="bmAnalysis"></div>
+    </div>
+
+    <div class="card">
+      <h2>记录列表</h2>
+      <p class="hint" id="bmCount"></p>
+      <div class="bm-filters">
+        <div class="field"><label for="bf_line">线路</label><select id="bf_line"><option value="">全部线路</option></select></div>
+        <div class="field"><label for="bf_industry">行业</label><select id="bf_industry"><option value="">全部行业</option></select></div>
+        <div class="field"><label for="bf_region">区域（始发→目的）</label><select id="bf_region"><option value="">全部区域</option></select></div>
+        <div class="field"><label for="bf_customer">客户</label><select id="bf_customer"><option value="">全部客户</option></select></div>
+        <div class="field"><label for="bf_source">来源</label><select id="bf_source"><option value="">全部来源</option></select></div>
+        <div class="field"><label for="bf_mode">模式</label><select id="bf_mode"><option value="">全部模式</option><option>整车</option><option>零担</option></select></div>
+      </div>
+      <div id="bmList"></div>
+    </div>
+  </section>
+
+  <footer>门到门长途报价计算器 · 与城配计算器独立 · 参数与 Benchmark 记录仅存本机浏览器（localStorage: mendao_params_v1 / mendao_benchmark_v1）</footer>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -487,6 +619,7 @@ html{scroll-behavior:smooth}
 "use strict";
 var LS_KEY = "mendao_params_v1";
 var LS_SAMPLES = "mendao_samples_v1";
+var LS_BENCH = "mendao_benchmark_v1";
 
 var FIELDS = ["f_from","f_to","f_dist","f_pieces","f_weight","f_volume","f_value","p_volcoeff","f_returnrate","f_paydays",
 "p_truckload","p_backhaul","p_pickuptruckload","p_pickupvolume","p_pickuploadrate","p_freethreshold",
@@ -800,6 +933,11 @@ function calc(){
   var realTonsMain = w/1000;
   $("r_perton").innerHTML = realTonsMain>0 ? "¥"+fmt1(r.price/realTonsMain) : "—";
   $("r_perton_tax").innerHTML = realTonsMain>0 ? "¥"+fmt1(r.price/realTonsMain*1.09) : "—";
+  /* Benchmark 联动：按始发/目的城市匹配记录，标注当前建议含税元/吨在区间的位置（只读引用，不改变报价数值） */
+  lastBenchCtx = { from:$("f_from").value.trim(), to:$("f_to").value.trim(), dist:r.dist, mode:state.mode,
+    price:r.price, perTonTax:(realTonsMain>0 ? r.price/realTonsMain*1.09 : null), tons:realTonsMain, bw:r.bw,
+    paydays:num("f_paydays",0), margin:num("p_margin",15) };
+  renderBenchQuote();
 
   var html = "";
   r.groups.forEach(function(g){
@@ -1121,7 +1259,7 @@ function renderBatch(){
       + "<td class='num col-cost'><strong>"+(r.volume>0?"¥"+(r.costPrice/r.volume).toFixed(2):"—")+"</strong></td>"
       + "<td class='num col-cost'><strong>¥"+fmt1(r.perTon)+"</strong></td>"
       + "<td class='col-cost'>"+exCell+"</td>"
-      + "<td class='col-cost'><button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px' data-bring='"+r.idx+"'>带入单票计算器</button></td></tr>";
+      + "<td class='col-cost'><button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px' data-bring='"+r.idx+"'>带入单票计算器</button> <button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px' data-bsave='"+r.idx+"'>存入Benchmark</button></td></tr>";
   });
   html += "</tbody></table></div>";
   $("batchResult").innerHTML = html;
@@ -1139,6 +1277,21 @@ function renderBatch(){
     setMode(r.mode, false);
     batchToast("已带入单票计算器（"+caliberLabel()+"口径）"+(r.mode==="ltl" && r.deliveryMode!=="door" ? "；该行提送方式为「"+r.deliveryLabel+"」，单票计算器按门到门计，价格会与批量行不同" : ""));
     window.scrollTo({ top:0, behavior:"smooth" });
+  }); }
+  /* 批量行一键存入 Benchmark：批量是纯成本口径，按折合成本元/吨 ×1.09 含税折算入库，来源标注「我方报价（成本口径）」 */
+  var sbtns = document.querySelectorAll("[data-bsave]");
+  for(var j=0;j<sbtns.length;j++){ sbtns[j].addEventListener("click", function(){
+    var r = batchResults[parseInt(this.getAttribute("data-bsave"),10)]; if(!r || !r.ok) return;
+    var from = r.from, to = r.to;
+    if((!from || !to) && r.line){ var parts = r.line.split(/—|->|→|-/); if(parts.length>=2){ from = from || parts[0].trim(); to = to || parts[parts.length-1].trim(); } }
+    if(!from || !to){ batchToast("该行缺始发/目的城市，无法存入Benchmark（模板填始发、目的两列即可）"); return; }
+    addBenchRecord({ from:from, to:to, dist:r.dist, mode:(r.mode==="ltl"?"零担":"整车"),
+      truck:($("p_trucklabel").value.trim()||"其他"), industry:"", customer:"",
+      price:r.perTon*1.09, unit:"元/吨", tax:"是",
+      pickup:(r.mode==="ftl" ? "否" : (r.deliveryMode==="station" ? "否" : "是")), load:"是",
+      paydays:r.paydays, source:"我方报价（成本口径）", date:exportDateStr(), tons:r.weight/1000,
+      note:"批量成本一键入库：折合成本 ¥"+fmt1(r.perTon)+"/吨（不含税、不含利润）×1.09 含税折算；提送方式 "+r.deliveryLabel+"；行业/客户未填" });
+    batchToast("已存入Benchmark（成本口径，含税 ¥"+fmt1(r.perTon*1.09)+"/吨）✓ 到模块四看记录");
   }); }
 }
 function downloadBlob(content, filename, type){
@@ -1304,10 +1457,501 @@ $("b_export_xls").addEventListener("click", function(){
   batchToast("已生成带颜色分组的 Excel 导出");
 });
 
+/* ---------- 模块四 · 价格 Benchmark（一期本地版） ---------- */
+/* 数据存 localStorage 独立键 mendao_benchmark_v1：{seeded:true, records:[...]}；
+   seeded 标记保证清空全部后不自动恢复种子。归一化：含税元/吨 + 元/吨公里，原始值保留。 */
+var BENCH_REGIONS = ["华北","华东","华南","华中","西南","西北","东北"];
+var CITY_REGION = {};
+(function(){
+  var map = {
+    "华北":"北京 天津 石家庄 唐山 秦皇岛 邯郸 邢台 保定 张家口 承德 沧州 廊坊 衡水 太原 大同 阳泉 长治 晋城 朔州 晋中 运城 忻州 临汾 吕梁 呼和浩特 包头 乌海 赤峰 通辽 鄂尔多斯 呼伦贝尔 巴彦淖尔 乌兰察布 河北 山西 内蒙古",
+    "华东":"上海 南京 无锡 徐州 常州 苏州 南通 连云港 淮安 盐城 扬州 镇江 泰州 宿迁 杭州 宁波 温州 嘉兴 湖州 绍兴 金华 衢州 舟山 台州 丽水 合肥 芜湖 蚌埠 淮南 马鞍山 淮北 铜陵 安庆 黄山 滁州 阜阳 宿州 六安 亳州 池州 宣城 福州 厦门 莆田 三明 泉州 漳州 南平 龙岩 宁德 南昌 景德镇 萍乡 九江 新余 鹰潭 赣州 吉安 宜春 抚州 上饶 济南 青岛 淄博 枣庄 东营 烟台 潍坊 济宁 泰安 威海 日照 临沂 德州 聊城 滨州 菏泽 义乌 昆山 江阴 江苏 浙江 安徽 福建 江西 山东",
+    "华南":"广州 韶关 深圳 珠海 汕头 佛山 江门 湛江 茂名 肇庆 惠州 梅州 汕尾 河源 阳江 清远 东莞 中山 潮州 揭阳 云浮 南宁 柳州 桂林 梧州 北海 防城港 钦州 贵港 玉林 百色 贺州 河池 来宾 崇左 海口 三亚 广东 广西 海南",
+    "华中":"郑州 开封 洛阳 平顶山 安阳 鹤壁 新乡 焦作 濮阳 许昌 漯河 三门峡 南阳 商丘 信阳 周口 驻马店 武汉 黄石 十堰 宜昌 襄阳 鄂州 荆门 孝感 荆州 黄冈 咸宁 随州 长沙 株洲 湘潭 衡阳 邵阳 岳阳 常德 张家界 益阳 郴州 永州 怀化 娄底 河南 湖北 湖南",
+    "西南":"成都 自贡 攀枝花 泸州 德阳 绵阳 广元 遂宁 内江 乐山 南充 眉山 宜宾 广安 达州 雅安 巴中 资阳 重庆 贵阳 六盘水 遵义 安顺 毕节 铜仁 黔西南 黔东南 黔南 昆明 曲靖 玉溪 保山 昭通 丽江 普洱 临沧 拉萨 四川 贵州 云南 西藏",
+    "西北":"西安 铜川 宝鸡 咸阳 渭南 延安 汉中 榆林 安康 商洛 兰州 嘉峪关 金昌 白银 天水 武威 张掖 平凉 酒泉 庆阳 定西 陇南 西宁 海东 银川 石嘴山 吴忠 固原 中卫 乌鲁木齐 克拉玛依 吐鲁番 哈密 陕西 甘肃 青海 宁夏 新疆",
+    "东北":"沈阳 大连 鞍山 抚顺 本溪 丹东 锦州 营口 阜新 辽阳 盘锦 铁岭 朝阳 葫芦岛 长春 吉林 四平 辽源 通化 白山 松原 白城 哈尔滨 齐齐哈尔 鸡西 鹤岗 双鸭山 大庆 伊春 佳木斯 七台河 牡丹江 黑河 绥化 辽宁 吉林 黑龙江"
+  };
+  Object.keys(map).forEach(function(region){
+    map[region].split(" ").forEach(function(city){ CITY_REGION[city] = region; });
+  });
+})();
+function regionOf(city){
+  var c = String(city||"").trim().replace(/市$/,"");
+  return CITY_REGION[c] || "";
+}
+function benchSeeds(){
+  /* 种子 = 现有行情公开样本锚，来源与日期标注、非真实成交；区间价取中位，含税口径未明按不含税折算并在备注写清 */
+  return [
+    { id:"seed1", seed:true, from:"北京", to:"上海", fromRegion:"华北", toRegion:"华东", dist:1300, mode:"零担", truck:"其他", industry:"", customer:"",
+      price:325, unit:"元/吨", tax:"否", pickup:"否", load:"否", paydays:0, source:"行业价（公开样本）", date:"2026-12-01", tons:0,
+      note:"种子：京沪专线站到站重货公开挂牌 ¥200–450/吨取中位 325；不含两端提送，含税口径未明按不含税折算；公开样本·待校准，非真实成交" },
+    { id:"seed2", seed:true, from:"上海", to:"北京", fromRegion:"华东", toRegion:"华北", dist:1300, mode:"零担", truck:"其他", industry:"", customer:"",
+      price:325, unit:"元/吨", tax:"否", pickup:"否", load:"否", paydays:0, source:"行业价（公开样本）", date:"2026-12-01", tons:0,
+      note:"种子：沪→京专线站到站重货公开挂牌 ¥200–450/吨取中位 325；不含两端提送，含税口径未明按不含税折算；公开样本·待校准，非真实成交" },
+    { id:"seed3", seed:true, from:"北京", to:"上海", fromRegion:"华北", toRegion:"华东", dist:1300, mode:"零担", truck:"其他", industry:"", customer:"",
+      price:2, unit:"元/公斤", tax:"否", pickup:"是", load:"是", paydays:0, source:"行业价（公开样本）", date:"2026-12-01", tons:0.15,
+      note:"种子：品牌快运门到门公布价 100–200kg 档跨省 ¥1.5–2.5/kg 取中位 2.0；公布价通常高于成交价，含税口径未明按不含税折算；公开样本·待校准，非真实成交" }
+  ];
+}
+function getBench(){
+  try{
+    var raw = localStorage.getItem(LS_BENCH);
+    if(raw===null){
+      var seeded = { seeded:true, records:benchSeeds() };
+      try{ localStorage.setItem(LS_BENCH, JSON.stringify(seeded)); }catch(e){}
+      return seeded.records;
+    }
+    var data = JSON.parse(raw);
+    return (data && data.records) ? data.records : [];
+  }catch(e){ return []; }
+}
+function setBench(records){
+  try{ localStorage.setItem(LS_BENCH, JSON.stringify({ seeded:true, records:records })); }catch(e){}
+}
+function benchNorm(r){
+  /* 归一化：含税元/吨（不含税×1.09；元/车÷货量吨；元/公斤×1000）、元/吨公里（=含税元/吨÷距离） */
+  var perTon = null;
+  if(r.unit==="元/公斤") perTon = r.price*1000;
+  else if(r.unit==="元/车") perTon = (r.tons>0) ? r.price/r.tons : null;
+  else perTon = r.price;
+  if(perTon!==null && r.tax!=="是") perTon = perTon*1.09;
+  var tonKm = (perTon!==null && r.dist>0) ? perTon/r.dist : null;
+  return { perTonTax:perTon, tonKm:tonKm };
+}
+function addBenchRecord(rec){
+  rec.id = "b"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+  rec.seed = false;
+  rec.fromRegion = rec.fromRegion || regionOf(rec.from);
+  rec.toRegion = rec.toRegion || regionOf(rec.to);
+  var records = getBench(); records.push(rec); setBench(records);
+  renderBenchAll();
+  return rec;
+}
+var benchDim = "line";
+var lastBenchCtx = null;
+
+function benchLineLabel(r){ return r.from+"→"+r.to; }
+function benchRegionLabel(r){ return (r.fromRegion||"未识别")+"→"+(r.toRegion||"未识别"); }
+function uniqSorted(vals){
+  var seen = {}, out = [];
+  vals.forEach(function(v){ if(v && !seen[v]){ seen[v]=1; out.push(v); } });
+  return out.sort();
+}
+function fillFilterOptions(id, allLabel, values){
+  var sel = $(id), cur = sel.value;
+  sel.innerHTML = "<option value=''>"+esc(allLabel)+"</option>" + values.map(function(v){
+    return "<option value='"+esc(v)+"'>"+esc(v)+"</option>";
+  }).join("");
+  sel.value = values.indexOf(cur)>=0 ? cur : "";
+}
+function renderBenchAll(){
+  var records = getBench();
+  fillFilterOptions("bf_line", "全部线路", uniqSorted(records.map(benchLineLabel)));
+  fillFilterOptions("bf_industry", "全部行业", uniqSorted(records.map(function(r){ return r.industry; })));
+  fillFilterOptions("bf_region", "全部区域", uniqSorted(records.map(benchRegionLabel)));
+  fillFilterOptions("bf_customer", "全部客户", uniqSorted(records.map(function(r){ return r.customer; })));
+  fillFilterOptions("bf_source", "全部来源", uniqSorted(records.map(function(r){ return r.source; })));
+  fillFilterOptions("ba_source", "全部来源", uniqSorted(
+    ["行业价","行业价（公开样本）","客户成交价","我方报价","我方报价（成本口径）","中标价","未中标价"]
+    .concat(records.map(function(r){ return r.source; }))));
+  renderBenchList();
+  renderBenchAnalysis();
+  renderBenchQuote();
+}
+function benchRecordHtml(r, withDelete){
+  var n = benchNorm(r);
+  var chips = "<span class='chip'>"+esc(benchLineLabel(r))+"</span><span class='chip'>"+esc(r.mode)+"</span>"
+    + (r.truck ? "<span class='chip'>"+esc(r.truck)+"</span>" : "")
+    + (r.industry ? "<span class='chip'>"+esc(r.industry)+"</span>" : "")
+    + (r.customer ? "<span class='chip'>客户："+esc(r.customer)+"</span>" : "")
+    + "<span class='chip'>"+esc(r.source)+"</span>"
+    + (r.seed ? "<span class='chip'>种子</span>" : "");
+  var priceLine = "原始 "+fmt1(r.price)+" "+esc(r.unit)
+    + (n.perTonTax!==null ? " · 含税 <strong>¥"+fmt1(n.perTonTax)+"/吨</strong>" : " · 含税元/吨无法折算（元/车缺货量）")
+    + (n.tonKm!==null ? " · ¥"+n.tonKm.toFixed(4)+"/吨公里" : "");
+  var meta = benchRegionLabel(r)+" · "+(r.dist>0 ? r.dist+" km" : "距离未填")
+    + " · 含税："+r.tax+" · 含提送："+r.pickup+" · 含装卸："+r.load
+    + " · 账期 "+(r.paydays||0)+" 天"
+    + (r.tons>0 ? " · 货量 "+r.tons+" 吨" : "")
+    + " · 日期 "+esc(r.date||"未填")
+    + (r.note ? "<br>备注："+esc(r.note) : "");
+  return "<div class='market-item'><div class='price' style='font-size:15px'>"+priceLine+"</div><div>"+chips+"</div><div class='meta'>"+meta
+    + (withDelete ? " <button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px;margin-left:8px' data-bdel='"+esc(r.id)+"'>删除</button>" : "")
+    + "</div></div>";
+}
+function renderBenchList(){
+  var records = getBench();
+  var fLine = $("bf_line").value, fInd = $("bf_industry").value, fReg = $("bf_region").value,
+      fCus = $("bf_customer").value, fSrc = $("bf_source").value, fMode = $("bf_mode").value;
+  var list = records.filter(function(r){
+    return (!fLine || benchLineLabel(r)===fLine)
+      && (!fInd || r.industry===fInd)
+      && (!fReg || benchRegionLabel(r)===fReg)
+      && (!fCus || r.customer===fCus)
+      && (!fSrc || r.source===fSrc)
+      && (!fMode || r.mode===fMode);
+  });
+  var seedCount = records.filter(function(r){ return r.seed; }).length;
+  $("bmCount").textContent = "共 "+records.length+" 条记录（其中种子 "+seedCount+" 条），筛选后 "+list.length+" 条。最新录入在最前。";
+  if(!records.length){
+    $("bmList").innerHTML = "<p class='hint'>暂无记录。用上方表单手工录入、批量导入历史价格表，或在模块一报价后点「存入Benchmark」。</p>";
+    return;
+  }
+  if(!list.length){
+    $("bmList").innerHTML = "<p class='hint'>当前筛选下没有记录，换个筛选条件看看。</p>";
+    return;
+  }
+  $("bmList").innerHTML = list.slice().reverse().map(function(r){ return benchRecordHtml(r, true); }).join("");
+  var dels = document.querySelectorAll("[data-bdel]");
+  for(var i=0;i<dels.length;i++){ dels[i].addEventListener("click", function(){
+    var id = this.getAttribute("data-bdel");
+    setBench(getBench().filter(function(r){ return r.id!==id; }));
+    renderBenchAll();
+  }); }
+}
+function benchGroupKey(r){
+  if(benchDim==="industry") return r.industry || "未填行业";
+  if(benchDim==="region") return benchRegionLabel(r);
+  if(benchDim==="customer") return r.customer || "";
+  return benchLineLabel(r);
+}
+function renderBenchAnalysis(){
+  var srcFilter = $("ba_source").value, pickupFilter = $("ba_pickup").value;
+  var records = getBench().filter(function(r){
+    return (!srcFilter || r.source===srcFilter) && (!pickupFilter || r.pickup===pickupFilter);
+  });
+  var groups = {}, order = [];
+  records.forEach(function(r){
+    var k = benchGroupKey(r);
+    if(!k) return; /* by客户时跳过未填客户的记录 */
+    if(!groups[k]){ groups[k]=[]; order.push(k); }
+    groups[k].push(r);
+  });
+  order.sort(function(a,b){ return groups[b].length-groups[a].length || (a<b?-1:1); });
+  if(!order.length){
+    $("bmAnalysis").innerHTML = "<p class='hint'>当前过滤下没有可分析的记录"+(benchDim==="customer" ? "（by 客户只统计填了客户名的记录）" : "")+"。先录入或导入价格，攒够 3 条同组样本出 P25 / P50 / P75。</p>";
+    return;
+  }
+  $("bmAnalysis").innerHTML = order.map(function(k){
+    var recs = groups[k];
+    var perTons = [], tonKms = [];
+    recs.forEach(function(r){
+      var n = benchNorm(r);
+      if(n.perTonTax!==null) perTons.push(n.perTonTax);
+      if(n.tonKm!==null) tonKms.push(n.tonKm);
+    });
+    perTons.sort(function(a,b){ return a-b; });
+    tonKms.sort(function(a,b){ return a-b; });
+    var latest = recs.slice().sort(function(a,b){ return String(a.date||"")<String(b.date||"")?-1:1; })[recs.length-1];
+    var ln = benchNorm(latest);
+    var html = "<div class='bm-group'><div class='gtitle'>"+esc(k)+" <span class='chip'>样本 "+recs.length+" 条</span></div>";
+    if(recs.length>=3 && perTons.length>=3){
+      html += "<div class='gstats'>含税元/吨：P25 <strong>¥"+fmt1(pct(perTons,0.25))+"</strong> · P50 <strong>¥"+fmt1(pct(perTons,0.5))+"</strong> · P75 <strong>¥"+fmt1(pct(perTons,0.75))+"</strong></div>"
+        + "<div class='gstats'>元/吨公里："+(tonKms.length>=3
+            ? "P25 <strong>¥"+pct(tonKms,0.25).toFixed(4)+"</strong> · P50 <strong>¥"+pct(tonKms,0.5).toFixed(4)+"</strong> · P75 <strong>¥"+pct(tonKms,0.75).toFixed(4)+"</strong>"
+            : "距离样本不足，暂不统计")+"</div>";
+    } else {
+      html += "<div class='gmeta'>样本少于 3 条，只列原始记录、不给统计结论：</div>"
+        + recs.map(function(r){ return benchRecordHtml(r, false); }).join("");
+    }
+    html += "<div class='gmeta'>最新价："+(ln.perTonTax!==null ? "含税 ¥"+fmt1(ln.perTonTax)+"/吨" : fmt1(latest.price)+" "+esc(latest.unit))
+      +"（"+esc(latest.date||"日期未填")+"，"+esc(latest.source)+"，"+esc(benchLineLabel(latest))+"）</div></div>";
+    return html;
+  }).join("");
+}
+function renderBenchQuote(){
+  var box = $("benchQuoteBox");
+  if(!box || !lastBenchCtx) return;
+  var ctx = lastBenchCtx;
+  var records = getBench();
+  var matched = records.filter(function(r){ return r.from===ctx.from && r.to===ctx.to; });
+  var reverse = records.filter(function(r){ return r.from===ctx.to && r.to===ctx.from; }).length;
+  var title = "<strong>价格 Benchmark · "+esc(ctx.from)+"→"+esc(ctx.to)+"</strong>";
+  if(!matched.length){
+    box.innerHTML = title+"：暂无该线路 benchmark。去模块四录入 / 导入这条线的行业价、客户成交价，或点下方「存入Benchmark」把本次报价先沉淀下来。"
+      + (reverse ? "（反向 "+esc(ctx.to)+"→"+esc(ctx.from)+" 有 "+reverse+" 条，方向不同未计入。）" : "");
+    return;
+  }
+  var vals = matched.map(function(r){ return benchNorm(r).perTonTax; })
+    .filter(function(v){ return v!==null; }).sort(function(a,b){ return a-b; });
+  var srcMix = {};
+  matched.forEach(function(r){ srcMix[r.source] = (srcMix[r.source]||0)+1; });
+  var srcText = Object.keys(srcMix).map(function(s){ return s+"×"+srcMix[s]; }).join("、");
+  var cur = ctx.perTonTax;
+  var curText = cur!==null ? "当前建议含税 <strong>¥"+fmt1(cur)+"/吨</strong>" : "当前建议价无法折合元/吨（实重为 0）";
+  var html = title+"（样本 "+matched.length+" 条："+esc(srcText)+"）";
+  if(vals.length>=3){
+    var p25 = pct(vals,0.25), p50 = pct(vals,0.5), p75 = pct(vals,0.75);
+    var pos = "";
+    if(cur!==null){
+      if(cur<p25) pos = " <span class='bm-pos low'>低于 P25 · 可能漏算成本</span>";
+      else if(cur>p75) pos = " <span class='bm-pos high'>高于 P75 · 中标风险</span>";
+      else pos = " <span class='bm-pos in'>在区间内</span>";
+    }
+    html += "<br>该线路含税元/吨区间：P25 <strong>¥"+fmt1(p25)+"</strong> · P50 <strong>¥"+fmt1(p50)+"</strong> · P75 <strong>¥"+fmt1(p75)+"</strong>（样本 "+vals.length+" 条）<br>"
+      + curText+pos;
+  } else {
+    var pos2 = "";
+    if(cur!==null && vals.length){
+      if(cur<vals[0]) pos2 = " <span class='bm-pos low'>低于样本值 · 可能漏算成本</span>";
+      else if(cur>vals[vals.length-1]) pos2 = " <span class='bm-pos high'>高于样本值 · 中标风险</span>";
+      else pos2 = " <span class='bm-pos in'>在样本区间内</span>";
+    }
+    html += "<br>样本少于 3 条，不给分位统计；已有含税元/吨："
+      + matched.map(function(r){
+          var n = benchNorm(r);
+          return (n.perTonTax!==null ? "¥"+fmt1(n.perTonTax) : "无法折算")+"（"+esc(r.source)+"，"+esc(r.date||"日期未填")+"，含提送："+r.pickup+"）";
+        }).join("；")
+      + "<br>"+curText+pos2+"。再攒 "+(3-matched.length)+" 条同线路记录即可出 P25 / P50 / P75 区间。";
+  }
+  if(reverse) html += "<br><span style='color:var(--muted)'>反向 "+esc(ctx.to)+"→"+esc(ctx.from)+" 有 "+reverse+" 条，方向不同未计入。</span>";
+  box.innerHTML = html;
+}
+/* 单票一键入库：自动带线路/距离/模式/建议含税元/吨，行业/客户内联补填 */
+$("benchSaveQuoteBtn").addEventListener("click", function(){
+  var t = $("benchSaveToast");
+  if(!lastBenchCtx || lastBenchCtx.perTonTax===null){
+    t.textContent = "实重为 0，无法折合元/吨，先填实重再存"; return;
+  }
+  if(!lastBenchCtx.from || !lastBenchCtx.to){
+    t.textContent = "先填始发/目的城市再存"; return;
+  }
+  addBenchRecord({ from:lastBenchCtx.from, to:lastBenchCtx.to, dist:lastBenchCtx.dist,
+    mode:(lastBenchCtx.mode==="ltl"?"零担":"整车"), truck:($("p_trucklabel").value.trim()||"其他"),
+    industry:$("bq_industry").value.trim(), customer:$("bq_customer").value.trim(),
+    price:lastBenchCtx.perTonTax, unit:"元/吨", tax:"是",
+    pickup:(lastBenchCtx.mode==="ltl"?"是":"否"), load:"是",
+    paydays:lastBenchCtx.paydays, source:$("bq_source").value, date:exportDateStr(), tons:lastBenchCtx.tons,
+    note:"单票报价一键入库：建议总价 "+fmt(lastBenchCtx.price)+"（毛利 "+lastBenchCtx.margin+"%），计费重 "+fmt1(lastBenchCtx.bw)+" kg，含税元/吨按实重折算" });
+  t.textContent = "已存入Benchmark ✓（含税 ¥"+fmt1(lastBenchCtx.perTonTax)+"/吨）";
+  setTimeout(function(){ t.textContent=""; }, 3000);
+});
+/* 手工录入 */
+function fillRegionSelect(id){
+  $(id).innerHTML = "<option value=''>未识别（手选）</option>" + BENCH_REGIONS.map(function(r){
+    return "<option value='"+r+"'>"+r+"</option>";
+  }).join("");
+}
+fillRegionSelect("bm_fromRegion"); fillRegionSelect("bm_toRegion");
+$("bm_fromRegion").value = regionOf($("bm_from").value);
+$("bm_toRegion").value = regionOf($("bm_to").value);
+$("bm_date").value = exportDateStr();
+$("bm_from").addEventListener("input", function(){ $("bm_fromRegion").value = regionOf(this.value); });
+$("bm_to").addEventListener("input", function(){ $("bm_toRegion").value = regionOf(this.value); });
+$("bm_addBtn").addEventListener("click", function(){
+  var t = $("bm_toast");
+  var from = $("bm_from").value.trim(), to = $("bm_to").value.trim();
+  var price = parseFloat($("bm_price").value);
+  var unit = $("bm_unit").value, tons = parseFloat($("bm_tons").value);
+  if(!from || !to){ t.textContent = "请填始发/目的城市"; return; }
+  if(!isFinite(price) || price<=0){ t.textContent = "请填有效价格"; return; }
+  if(unit==="元/车" && !(isFinite(tons) && tons>0)){ t.textContent = "元/车必须填货量吨才能折算元/吨"; return; }
+  var dist = parseFloat($("bm_dist").value);
+  addBenchRecord({ from:from, to:to, fromRegion:$("bm_fromRegion").value, toRegion:$("bm_toRegion").value,
+    dist:(isFinite(dist)&&dist>0?dist:0), mode:$("bm_mode").value, truck:$("bm_truck").value,
+    industry:$("bm_industry").value.trim(), customer:$("bm_customer").value.trim(),
+    price:price, unit:unit, tax:$("bm_tax").value, pickup:$("bm_pickup").value, load:$("bm_load").value,
+    paydays:Math.max(0, parseFloat($("bm_paydays").value)||0), source:$("bm_source").value,
+    date:$("bm_date").value||exportDateStr(), tons:(isFinite(tons)&&tons>0?tons:0),
+    note:$("bm_note").value.trim() });
+  t.textContent = "记录已保存到本机 ✓";
+  setTimeout(function(){ t.textContent=""; }, 2500);
+});
+/* 分析维度与过滤、列表筛选 */
+document.querySelectorAll(".bm-dim-btn").forEach(function(b){ b.addEventListener("click", function(){
+  benchDim = b.getAttribute("data-dim");
+  document.querySelectorAll(".bm-dim-btn").forEach(function(x){ x.classList.toggle("active", x===b); });
+  renderBenchAnalysis();
+}); });
+$("ba_source").addEventListener("change", renderBenchAnalysis);
+$("ba_pickup").addEventListener("change", renderBenchAnalysis);
+["bf_line","bf_industry","bf_region","bf_customer","bf_source","bf_mode"].forEach(function(id){
+  $(id).addEventListener("change", renderBenchList);
+});
+/* 导入 / 导出（复用批量导入的解析与复制兜底机制） */
+var BENCH_HEADERS = ["始发城市","目的城市","始发区域","目的区域","距离km","模式","车型","货品行业","客户","价格","价格单位","含税","含提送","含装卸","账期天数","来源类型","日期","货量吨","备注"];
+function benchHeaderKey(h){
+  var s = String(h===null||h===undefined?"":h).replace(/[\s（）()]/g,"");
+  if(/含税元|吨公里/.test(s)) return null; /* 导出附带的归一化列，导入时忽略、按原始值重算 */
+  if(/始发区域|出发区域/.test(s)) return "fromRegion";
+  if(/目的区域|到达区域/.test(s)) return "toRegion";
+  if(/价格单位|单位/.test(s)) return "unit";
+  if(/始发|起点|出发/.test(s)) return "from";
+  if(/目的|终点|到达/.test(s)) return "to";
+  if(/距离|公里|里程/.test(s)) return "dist";
+  if(/模式/.test(s)) return "mode";
+  if(/车型/.test(s)) return "truck";
+  if(/行业/.test(s)) return "industry";
+  if(/客户/.test(s)) return "customer";
+  if(/含提送|提送/.test(s)) return "pickup";
+  if(/含装卸|装卸/.test(s)) return "load";
+  if(/含税/.test(s)) return "tax";
+  if(/账期/.test(s)) return "paydays";
+  if(/来源/.test(s)) return "source";
+  if(/日期/.test(s)) return "date";
+  if(/货量|吨数/.test(s)) return "tons";
+  if(/备注|说明/.test(s)) return "note";
+  if(/价格|单价|运价/.test(s)) return "price";
+  return null;
+}
+function benchYesNo(v, dft){
+  var s = String(v===null||v===undefined?"":v).trim();
+  if(!s) return dft;
+  if(/^(否|不含|无|n|no|false|0)$/i.test(s) || s.indexOf("不含")>=0) return "否";
+  if(/^(是|含|有|y|yes|true|1)$/i.test(s) || s.indexOf("含")>=0) return "是";
+  return dft;
+}
+function benchDateText(v){
+  var s = String(v===null||v===undefined?"":v).trim();
+  if(!s) return exportDateStr();
+  if(/^\d+(\.\d+)?$/.test(s) && parseFloat(s)>20000){
+    /* Excel 日期序列号 → yyyy-mm-dd */
+    var d = new Date(Math.round((parseFloat(s)-25569)*86400000));
+    return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
+  }
+  var m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if(m) return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]).padStart(2,"0");
+  return s;
+}
+function importBenchArrays(arrays){
+  var status = $("bm_importStatus");
+  if(!arrays || !arrays.length){ status.textContent = "没有读到数据行。"; return; }
+  var head = arrays[0].map(benchHeaderKey);
+  if(head.indexOf("from")<0 || head.indexOf("to")<0 || head.indexOf("price")<0){
+    status.textContent = "没认出表头（需含始发城市 / 目的城市 / 价格列），请用导入模板表头。"; return;
+  }
+  var records = getBench(), added = 0, skipped = [];
+  for(var r=1;r<arrays.length;r++){
+    var rec = {}, cells = arrays[r];
+    head.forEach(function(k,i){ if(k) rec[k] = cells[i]===undefined||cells[i]===null ? "" : String(cells[i]).trim(); });
+    var price = pf(rec.price), tons = pf(rec.tons), dist = pf(rec.dist);
+    var unit = /车/.test(rec.unit||"") ? "元/车" : (/公斤|kg/i.test(rec.unit||"") ? "元/公斤" : "元/吨");
+    var mode = "零担";
+    if(rec.mode){ if(/整车|ftl/i.test(rec.mode)) mode = "整车"; else if(!/零担|ltl/i.test(rec.mode)){ skipped.push("第 "+(r+1)+" 行模式无法识别：「"+rec.mode+"」"); continue; } }
+    if(!rec.from || !rec.to){ skipped.push("第 "+(r+1)+" 行缺始发/目的城市"); continue; }
+    if(isNaN(price) || price<=0){ skipped.push("第 "+(r+1)+" 行价格无效"); continue; }
+    if(unit==="元/车" && (isNaN(tons) || tons<=0)){ skipped.push("第 "+(r+1)+" 行元/车缺货量吨，无法折算"); continue; }
+    records.push({ id:"b"+Date.now().toString(36)+r+"_"+Math.floor(Math.random()*1e6).toString(36), seed:false,
+      from:rec.from, to:rec.to,
+      fromRegion:(BENCH_REGIONS.indexOf(rec.fromRegion)>=0 ? rec.fromRegion : regionOf(rec.from)),
+      toRegion:(BENCH_REGIONS.indexOf(rec.toRegion)>=0 ? rec.toRegion : regionOf(rec.to)),
+      dist:(isNaN(dist)||dist<0?0:dist), mode:mode, truck:rec.truck||"其他",
+      industry:rec.industry||"", customer:rec.customer||"",
+      price:price, unit:unit, tax:benchYesNo(rec.tax,"是"), pickup:benchYesNo(rec.pickup,"是"), load:benchYesNo(rec.load,"是"),
+      paydays:Math.max(0, pf(rec.paydays)||0), source:rec.source||"行业价",
+      date:benchDateText(rec.date), tons:(isNaN(tons)||tons<0?0:tons), note:rec.note||"" });
+    added++;
+  }
+  setBench(records);
+  renderBenchAll();
+  status.textContent = "导入完成：新增 "+added+" 条"+(skipped.length ? "，跳过 "+skipped.length+" 行（"+skipped.slice(0,3).join("；")+(skipped.length>3?" 等":"")+"）" : "")+"。";
+}
+function showBmFallback(title, hint, tsv){
+  $("bmFallbackTitle").textContent = title;
+  $("bmFallbackHint").textContent = hint;
+  $("bmFallbackText").value = tsv;
+  $("bmCopyToast").textContent = "";
+  var p = $("bmFallback"); p.style.display = "";
+  if(p.scrollIntoView) p.scrollIntoView({ block:"nearest" });
+}
+$("bmCopyBtn").addEventListener("click", function(){
+  var ta = $("bmFallbackText"), text = ta.value;
+  function done(ok){ $("bmCopyToast").textContent = ok ? "已复制 ✓ 去 Excel 里粘贴即可" : "自动复制被拦，内容已全选，请按 Ctrl+C（手机长按）复制"; }
+  function fallback(){
+    ta.focus(); ta.select();
+    try{ ta.setSelectionRange(0, text.length); }catch(e){}
+    var ok = false; try{ ok = document.execCommand("copy"); }catch(e){}
+    done(ok);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  } else fallback();
+});
+$("bmFallbackClose").addEventListener("click", function(){ $("bmFallback").style.display = "none"; });
+$("bm_template").addEventListener("click", function(){
+  var tpl = BENCH_HEADERS.join(",")+"\n"
+    + "北京,上海,华北,华东,1300,零担,13米半挂,快消,,650,元/吨,是,是,是,30,客户成交价,2026-12-01,2,示例行（导入前请改成真实数据或删除）\n"
+    + "西安,上海,西北,华东,1500,整车,13米半挂,有色金属,,14500,元/车,是,否,是,0,行业价,2026-12-01,33,示例行（元/车须填货量吨）\n";
+  downloadBlob("﻿"+tpl, "价格Benchmark导入模板.csv", "text/csv;charset=utf-8");
+  showBmFallback("Benchmark 导入模板（下载不到也能直接用）",
+    "已尝试下载文件；如果没有开始下载（在应用内打开页面时，下载常被拦截），点下方「复制内容」，粘贴到 Excel 会自动分列，照示例行往下填；填好后把整张表复制回来，粘贴到下方「从 Excel 粘贴导入」即可，也可以另存为 CSV 再上传。",
+    tpl.replace(/,/g, "\t").replace(/\n$/, ""));
+});
+$("bm_export").addEventListener("click", function(){
+  var records = getBench();
+  var rows = [BENCH_HEADERS.concat(["含税元/吨","元/吨公里"])];
+  records.forEach(function(r){
+    var n = benchNorm(r);
+    rows.push([r.from, r.to, r.fromRegion||"", r.toRegion||"", r.dist||"", r.mode, r.truck||"", r.industry||"", r.customer||"",
+      r.price, r.unit, r.tax, r.pickup, r.load, r.paydays||0, r.source, r.date||"", r.tons||"", r.note||"",
+      n.perTonTax!==null ? n.perTonTax.toFixed(2) : "", n.tonKm!==null ? n.tonKm.toFixed(4) : ""]);
+  });
+  function csvq(v){ v=String(v===null||v===undefined?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+  downloadBlob("﻿"+rows.map(function(row){ return row.map(csvq).join(","); }).join("\n"),
+    "价格Benchmark记录-"+exportDateStr()+".csv", "text/csv;charset=utf-8");
+  showBmFallback("Benchmark 全部记录（备份，下载不到也能直接用）",
+    "已尝试下载 CSV 文件（共 "+records.length+" 条，含归一化的含税元/吨与元/吨公里）；如果没有开始下载，点下方「复制内容」，粘贴到 Excel 会自动分列保存。导出的文件可直接再导入本模块。",
+    rowsToTsv(rows));
+});
+$("bm_pasteBtn").addEventListener("click", function(){
+  var t = $("bm_paste").value;
+  if(!t.trim()){ $("bm_importStatus").textContent = "请先粘贴表格内容。"; return; }
+  importBenchArrays(parseDelimited(t));
+});
+$("bm_file").addEventListener("change", function(){
+  var f = this.files[0]; if(!f) return;
+  var name = f.name.toLowerCase();
+  if(name.slice(-4)===".csv" || name.slice(-4)===".txt"){
+    var rd = new FileReader();
+    rd.onload = function(){ importBenchArrays(parseDelimited(String(rd.result))); };
+    rd.readAsText(f);
+  } else {
+    if(typeof XLSX === "undefined"){ $("bm_importStatus").textContent = "Excel 解析库未加载，请改用 CSV 或粘贴。"; this.value=""; return; }
+    var rd2 = new FileReader();
+    rd2.onload = function(){
+      try{
+        var wb = XLSX.read(new Uint8Array(rd2.result), { type:"array" });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var arr = XLSX.utils.sheet_to_json(ws, { header:1, raw:true });
+        importBenchArrays(arr.map(function(r){ return r.map(function(c){ return c===null||c===undefined ? "" : String(c); }); }));
+      }catch(e){ $("bm_importStatus").textContent = "Excel 解析失败，请改用 CSV 或粘贴。"; }
+    };
+    rd2.readAsArrayBuffer(f);
+  }
+  this.value = "";
+});
+/* 清空种子 / 全部（二次确认） */
+function armClearButton(id, label, action){
+  var btn = $(id), armed = false, timer = null;
+  btn.addEventListener("click", function(){
+    if(!armed){
+      armed = true; btn.textContent = "再点一次确认"+label; btn.classList.add("armed");
+      timer = setTimeout(function(){ armed=false; btn.textContent=label; btn.classList.remove("armed"); }, 4000);
+      return;
+    }
+    clearTimeout(timer); armed = false;
+    btn.textContent = label; btn.classList.remove("armed");
+    action();
+  });
+}
+armClearButton("bm_clearSeeds", "清空种子数据", function(){
+  var before = getBench().length;
+  setBench(getBench().filter(function(r){ return !r.seed; }));
+  renderBenchAll();
+  $("bm_importStatus").textContent = "种子数据已清空（移除 "+(before-getBench().length)+" 条），你自己的记录不受影响。";
+});
+armClearButton("bm_clearAll", "清空全部记录", function(){
+  setBench([]);
+  renderBenchAll();
+  $("bm_importStatus").textContent = "全部 Benchmark 记录已清空（种子不会自动恢复）。";
+});
+
 /* ---------- 初始化 ---------- */
 load();
 refreshModeButtons(); refreshQuoteUnitButtons();
 renderPresetMarket(); renderSamples();
+renderBenchAll();
 calc();
 })();
 </script>

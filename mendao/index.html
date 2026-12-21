@@ -153,22 +153,22 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
 .inactive-box{opacity:.55}
 @media(max-width:760px){.seg-toggle{flex-wrap:wrap}.seg-toggle button{flex:1 1 30%}}
 
-/* 三大模块与导航 */
+/* 四大模块页签：一次只显示一个模块，其余 display:none（状态保留在 DOM 中，切换不清空） */
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 .module-nav{position:sticky;top:0;z-index:50;display:flex;gap:8px;padding:10px 0;background:var(--bg);margin:4px 0 6px}
-.module-nav a{flex:1;text-align:center;padding:10px 6px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
-.module-nav a.active{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
-.module{scroll-margin-top:72px;margin-top:26px}
-.module:first-of-type{margin-top:8px}
+.module-nav button{flex:1;text-align:center;padding:10px 6px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.module-nav button.active{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.module{display:none;margin-top:8px}
+.module.is-active{display:block}
 .module-head{display:flex;align-items:center;gap:12px;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:14px 16px;margin-bottom:14px}
 .module-head .no{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
 .module-head h2{margin:0;font-size:20px;line-height:1.25}
 .module-head p{margin:2px 0 0;font-size:13px;opacity:.92}
-@media(max-width:760px){.module-nav a{font-size:14px;padding:9px 2px}.module-head h2{font-size:18px}}
+@media(max-width:760px){.module-nav button{font-size:14px;padding:9px 2px}.module-head h2{font-size:18px}}
 
 /* 模块四 · 价格 Benchmark */
-@media(max-width:760px){.module-nav{flex-wrap:wrap}.module-nav a{flex:1 1 40%}.module{scroll-margin-top:128px}}
+@media(max-width:760px){.module-nav{flex-wrap:wrap}.module-nav button{flex:1 1 40%}}
 .bm-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 @media(min-width:960px){.bm-filters{grid-template-columns:repeat(3,1fr)}}
 .bm-filters .field{margin-bottom:0}
@@ -191,15 +191,16 @@ html{scroll-behavior:smooth}
   <p class="sub">成本按五组归类：<strong>1 车辆成本 · 2 油价及其他费用 · 3 司机等人员成本 · 4 提送货、装卸成本 · 5 隐形成本和毛利</strong>。报价模式分整车 / 零担，报价方式可按元/吨公里、元/公斤、元/立方出价。</p>
   <div class="notice"><strong>使用说明：</strong>本页参数均为示例值（柴油价、零担费率对过公开参考，其余为常规量级），<strong>待用真实招采 / 运营数据校准</strong>；不公布任何单一承运商底价。全部参数改动自动保存在<strong>本机浏览器</strong>（每台设备、每位访问者各自一份，互不影响），与「北京门店配送报价计算器」完全独立、不共用参数。价格为<strong>不含税测算口径</strong>，含税价 = 不含税 × 1.09。</div>
 
-  <nav class="module-nav" aria-label="模块导航">
-    <a href="#module-quote" data-nav="module-quote" class="active">① 报价</a>
-    <a href="#module-params" data-nav="module-params">② 所有参数</a>
-    <a href="#module-batch" data-nav="module-batch">③ 批量导入报价</a>
-    <a href="#module-benchmark" data-nav="module-benchmark">④ 价格Benchmark</a>
+  <nav class="module-nav" aria-label="模块导航" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-nav="module-quote" class="active">① 报价</button>
+    <button type="button" role="tab" aria-selected="false" data-nav="module-params">② 所有参数</button>
+    <button type="button" role="tab" aria-selected="false" data-nav="module-batch">③ 批量导入报价</button>
+    <button type="button" role="tab" aria-selected="false" data-nav="module-benchmark">④ 价格Benchmark</button>
   </nav>
 
-  <section class="module" id="module-quote">
+  <section class="module is-active" id="module-quote" role="tabpanel">
     <div class="module-head"><div class="no">1</div><div><h2>模块一 · 报价</h2><p>本票输入 → 报价结果 → 行情</p></div></div>
+    <div class="bill-note" id="bringNote" style="display:none" aria-live="polite"></div>
   <!-- 模块一 · 报价模式与报价方式 -->
   <div class="card">
     <h2>报价模式与报价方式</h2>
@@ -266,6 +267,7 @@ html{scroll-behavior:smooth}
       <div class="field"><label for="bq_customer">客户（可空）</label><input id="bq_customer" type="text" placeholder="客户名"></div>
       <div class="field"><label for="bq_source">来源类型</label><select id="bq_source"><option>我方报价</option><option>中标价</option><option>未中标价</option><option>客户成交价</option><option>行业价</option></select></div>
       <button type="button" class="btn secondary" id="benchSaveQuoteBtn">存入Benchmark</button>
+      <button type="button" class="btn secondary" id="benchViewBtn" style="display:none">查看④ Benchmark</button>
       <span class="toast" id="benchSaveToast" style="margin-top:0"></span>
     </div>
     <h3>成本构成（按五组）</h3>
@@ -315,7 +317,7 @@ html{scroll-behavior:smooth}
 
   </section>
 
-  <section class="module" id="module-params">
+  <section class="module" id="module-params" role="tabpanel">
     <div class="module-head"><div class="no">2</div><div><h2>模块二 · 所有参数</h2><p>五组参数：车辆 · 油价及其他 · 司机等人员 · 提送货装卸 · 隐形成本和毛利</p></div></div>
   <!-- 模块二 · 五组参数 -->
   <p class="sub">全部可改、自动存本机。整车干线成本 =（组 1 + 组 2 + 组 3 的元/km）× 距离 × 车辆份额 × 返程系数；零担干线走组 2 的零担费率。</p>
@@ -462,7 +464,7 @@ html{scroll-behavior:smooth}
   </div>
   </section>
 
-  <section class="module" id="module-batch">
+  <section class="module" id="module-batch" role="tabpanel">
     <div class="module-head"><div class="no">3</div><div><h2>模块三 · 批量导入报价</h2><p>模板下载 / 上传 / 粘贴，一次生成多票价格</p></div></div>
   <!-- 模块三 · 批量导入报价 -->
   <div class="card" id="batchCard">
@@ -504,7 +506,7 @@ html{scroll-behavior:smooth}
 
   </section>
 
-  <section class="module" id="module-benchmark">
+  <section class="module" id="module-benchmark" role="tabpanel">
     <div class="module-head"><div class="no">4</div><div><h2>模块四 · 价格 Benchmark</h2><p>行业价 / 客户成交价 / 我方报价沉淀，按线路、行业、区域、客户看价格水平</p></div></div>
     <div class="notice" style="margin-top:0"><strong>红线：</strong>只出区间（P25 / P50 / P75 + 样本数），<strong>不公布单家底价</strong>。全部记录<strong>仅存本机浏览器</strong>（localStorage: mendao_benchmark_v1），换设备不会跟过去，请定期导出 CSV 备份；与模块一「我的样本库」相互独立。所有价格统一归一化到<strong>含税元/吨</strong>与<strong>元/吨公里</strong>两个可比口径（不含税 ×1.09、元/车 ÷ 货量吨、元/公斤 ×1000），原始值保留显示。样本少于 3 条只列原始记录、不给统计结论，避免假精确。</div>
 
@@ -1275,8 +1277,11 @@ function renderBatch(){
     $("f_dist").value = r.dist; $("f_weight").value = r.weight; $("f_volume").value = r.volume;
     $("f_pieces").value = r.pieces; $("f_value").value = r.value; $("f_returnrate").value = r.returnrate; $("f_paydays").value = r.paydays;
     setMode(r.mode, false);
-    batchToast("已带入单票计算器（"+caliberLabel()+"口径）"+(r.mode==="ltl" && r.deliveryMode!=="door" ? "；该行提送方式为「"+r.deliveryLabel+"」，单票计算器按门到门计，价格会与批量行不同" : ""));
-    window.scrollTo({ top:0, behavior:"smooth" });
+    var bringMsg = "已带入单票计算器（"+caliberLabel()+"口径）"+(r.mode==="ltl" && r.deliveryMode!=="door" ? "；该行提送方式为「"+r.deliveryLabel+"」，单票计算器按门到门计，价格会与批量行不同" : "");
+    batchToast(bringMsg);
+    var bn = $("bringNote"); if(bn){ bn.textContent = bringMsg; bn.style.display = ""; }
+    if(window.showModule) window.showModule("module-quote");
+    else window.scrollTo({ top:0, behavior:"smooth" });
   }); }
   /* 批量行一键存入 Benchmark：批量是纯成本口径，按折合成本元/吨 ×1.09 含税折算入库，来源标注「我方报价（成本口径）」 */
   var sbtns = document.querySelectorAll("[data-bsave]");
@@ -1725,7 +1730,11 @@ $("benchSaveQuoteBtn").addEventListener("click", function(){
     paydays:lastBenchCtx.paydays, source:$("bq_source").value, date:exportDateStr(), tons:lastBenchCtx.tons,
     note:"单票报价一键入库：建议总价 "+fmt(lastBenchCtx.price)+"（毛利 "+lastBenchCtx.margin+"%），计费重 "+fmt1(lastBenchCtx.bw)+" kg，含税元/吨按实重折算" });
   t.textContent = "已存入Benchmark ✓（含税 ¥"+fmt1(lastBenchCtx.perTonTax)+"/吨）";
-  setTimeout(function(){ t.textContent=""; }, 3000);
+  $("benchViewBtn").style.display = "";
+  setTimeout(function(){ t.textContent=""; }, 6000);
+});
+$("benchViewBtn").addEventListener("click", function(){
+  if(window.showModule) window.showModule("module-benchmark");
 });
 /* 手工录入 */
 function fillRegionSelect(id){
@@ -1958,20 +1967,42 @@ calc();
 <script>
 (function(){
 "use strict";
-var links = document.querySelectorAll(".module-nav a[data-nav]");
+/* 四模块页签切换：只显示当前模块，其余 display:none。
+   切换只改 class，不重新渲染、不清空表单，单票输入/参数/批量结果/Benchmark 筛选与录入内容全部保留。 */
+var LS_TAB = "mendao_active_module_v1";
+var tabs = document.querySelectorAll(".module-nav button[data-nav]");
 var sections = [];
-for(var i=0;i<links.length;i++){ var el=document.getElementById(links[i].getAttribute("data-nav")); if(el) sections.push(el); }
-function setActive(id){
-  for(var i=0;i<links.length;i++){ links[i].classList.toggle("active", links[i].getAttribute("data-nav")===id); }
+for(var i=0;i<tabs.length;i++){ var el=document.getElementById(tabs[i].getAttribute("data-nav")); if(el) sections.push(el); }
+function isModule(id){ for(var i=0;i<sections.length;i++){ if(sections[i].id===id) return true; } return false; }
+function showModule(id, opts){
+  if(!isModule(id)) id = "module-quote";
+  opts = opts || {};
+  for(var i=0;i<sections.length;i++){ sections[i].classList.toggle("is-active", sections[i].id===id); }
+  for(var j=0;j<tabs.length;j++){
+    var on = tabs[j].getAttribute("data-nav")===id;
+    tabs[j].classList.toggle("active", on);
+    tabs[j].setAttribute("aria-selected", on ? "true" : "false");
+  }
+  try{ localStorage.setItem(LS_TAB, id); }catch(e){}
+  try{ history.replaceState(null, "", "#"+id); }catch(e){}
+  if(opts.scroll !== false){
+    var nav = document.querySelector(".module-nav");
+    var sec = document.getElementById(id);
+    var navH = nav ? nav.offsetHeight : 0;
+    var y = sec.getBoundingClientRect().top + window.scrollY - navH - 14;
+    window.scrollTo({ top: Math.max(0, y), behavior: opts.smooth ? "smooth" : "auto" });
+  }
 }
-function onScroll(){
-  var probe = window.scrollY + 120, current = sections.length ? sections[0].id : null;
-  for(var i=0;i<sections.length;i++){ if(sections[i].offsetTop <= probe) current = sections[i].id; }
-  if(current) setActive(current);
+window.showModule = showModule;
+for(var k=0;k<tabs.length;k++){
+  tabs[k].addEventListener("click", function(){ showModule(this.getAttribute("data-nav")); });
 }
-window.addEventListener("scroll", onScroll, {passive:true});
-window.addEventListener("resize", onScroll);
-onScroll();
+/* 初始模块：URL hash 优先，其次上次停留的模块，默认①报价；初始不滚动 */
+var initial = "module-quote";
+var hashId = (location.hash || "").replace(/^#/, "");
+if(isModule(hashId)) initial = hashId;
+else { try{ var saved = localStorage.getItem(LS_TAB); if(isModule(saved)) initial = saved; }catch(e){} }
+showModule(initial, { scroll:false });
 })();
 </script>
 </body>

@@ -70,6 +70,7 @@ th{color:var(--muted);font-weight:600;font-size:13px}
 .btn.secondary{background:var(--chip);color:var(--ink)}
 .btn.danger-outline{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
 .btn.armed{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .chip{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 9px;font-size:12px;margin:2px 2px 2px 0;color:var(--ink)}
 .market-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .market-item .price{font-size:17px;font-weight:700}
@@ -329,7 +330,8 @@ tr.batch-err td{background:var(--danger-bg);color:var(--danger)}
         · 回单不只是 ¥10 手续费：合同若「见回单付款」，回单周期会拉长实际账期，资金成本请把回单天数并入账期一起算。<br>
         · 报价先定清含税口径：运输服务增值税 9%，本页价格为不含税测算口径，对外报价时请另行确认；批量结果的含税元/吨 = 不含税元/吨 × 1.09。<br>
         · 整车干线 = 车公里成本 × 距离 × 车辆份额（超载按整车数向上取整）× 返程系数；车公里成本是单程行驶成本（油费 / 路桥 / 司机 / 折旧 / 保险 / 维保拆解合成），空驶回程只靠返程系数摊，不重复计。厂到厂整车开关开启后，操作段改装卸费元/车、提货配送默认 0，适用于厂到厂整车投标口径。<br>
-        · 零担干线 = max（零担费率 × 计费吨数 × 距离，最低收费）× 返程系数，费率默认 0.32 元/吨公里、最低收费默认 80 元/票，均为示例参数。整车 vs 零担对比中整车按包车（至少 1 车）计，临界计费重 = 车公里成本 × 1000 ÷ 零担费率（1 车实载内、最低收费不触发时）。</p>
+        · 零担干线 = max（零担费率 × 计费吨数 × 距离，最低收费）× 返程系数，费率默认 0.32 元/吨公里、最低收费默认 80 元/票，均为示例参数。整车 vs 零担对比中整车按包车（至少 1 车）计，临界计费重 = 车公里成本 × 1000 ÷ 零担费率（1 车实载内、最低收费不触发时）。<br>
+        · 批量逐行参数：模板「返程配货率 %」填了覆盖预设返程率、「货损率 ‰」填了覆盖全局货损率，空着用预设 / 全局值，同一行三档价与双模式价口径一致；导入后改全局参数，点「按当前参数重算」刷新结果，逐行覆盖继续生效。</p>
       </div>
       <footer>门到门长途报价计算器 · 与城配计算器独立 · 参数仅存本机浏览器（localStorage: mendao_params_v1）</footer>
     </div>
@@ -368,10 +370,11 @@ tr.batch-err td{background:var(--danger-bg);color:var(--danger)}
       <textarea id="b_paste" class="batch-ta" rows="5" placeholder="从 Excel 复制表格（含表头）后粘贴到这里"></textarea>
       <button type="button" class="btn" id="b_pasteBtn">解析粘贴内容</button>
     </details>
-    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用上方全局参数）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用页面当前全局设置）、现有报价元（用于偏差诊断）。结果含折合元/吨（建议价 ÷ 实重吨数）与含税元/吨（×1.09）两列（按该行所选模式的主价格），并另加「零担建议价 / 整车建议价（包车）」双列同屏对比、标注更低者，导出 CSV 同步包含；「厂到厂整车」开关开启时对整车行生效，双列对比两边共用同一开关状态。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
+    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用上方全局参数）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用页面当前全局设置）、现有报价元（用于偏差诊断），以及两列<strong>逐行参数</strong>：<strong>返程配货率 %</strong>（0–100，填了覆盖预设的返程配货率、空着用预设值；别名：返程率 / 配货率）、<strong>货损率 ‰</strong>（填了覆盖全局货损率、空着用全局值；别名：保险费率）。逐行覆盖同时作用于该行三档整合价与零担 / 整车双列，结果表「返程 % / 货损 ‰」两列显示实际生效值（标「逐行」为本行填写覆盖）。导入后改了全局参数，点结果下方「按当前参数重算」即可刷新，不用重新上传。结果含折合元/吨（建议价 ÷ 实重吨数）与含税元/吨（×1.09）两列（按该行所选模式的主价格），并另加「零担建议价 / 整车建议价（包车）」双列同屏对比、标注更低者，导出 CSV 同步包含；「厂到厂整车」开关开启时对整车行生效，双列对比两边共用同一开关状态。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
     <div id="batchSummary"></div>
     <div id="batchResult"></div>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn secondary" id="b_recalc" disabled>按当前参数重算</button>
       <button type="button" class="btn" id="b_export" style="display:none">导出结果 CSV</button>
       <span class="toast" id="batchToast"></span>
     </div>
@@ -506,7 +509,8 @@ function compute(over){
   var reverseBase = (s1+s3+s5)*num("p_reversefactor",1.3);
   var s7 = (returnRate/100)*reverseBase;
   var subtotal = s1+s2+s3+s4+s5+s6+s7;
-  var damage = goodsValue*(num("p_damagerate",3)/1000);
+  var damageRate = o.damagerate!==undefined ? o.damagerate : num("p_damagerate",3);
+  var damage = goodsValue*(damageRate/1000);
   var capital = subtotal*(num("p_capitalrate",5)/100)*payDays/365;
   var mgmt = subtotal*(num("p_mgmtrate",3)/100);
   var total = subtotal+damage+capital+mgmt;
@@ -524,13 +528,14 @@ function compute(over){
       {name:"7 · 退货预提", amt:s7, note:"退货率 "+returnRate+"% × 逆向成本 "+fmt(reverseBase)}
     ],
     hidden:[
-      {name:"货损准备金", amt:damage, note:"货值 × "+(num("p_damagerate",3)/10).toFixed(2)+"%"},
+      {name:"货损准备金", amt:damage, note:"货值 × "+(damageRate/10).toFixed(2)+"%"},
       {name:"资金成本", amt:capital, note:"账期 "+payDays+" 天 × 年化 "+num("p_capitalrate",5)+"%"},
       {name:"管理分摊", amt:mgmt, note:"小计 × "+num("p_mgmtrate",3)+"%"}
     ],
     subtotal:subtotal, total:total, price:price,
     perKg: bw>0 ? price/bw : 0,
-    trunkTonKm: (tons*dist)>0 ? s3/(tons*dist) : 0, truckKm:km.total, vehicles:vehicles, factory:factory, mode:mode
+    trunkTonKm: (tons*dist)>0 ? s3/(tons*dist) : 0, truckKm:km.total, vehicles:vehicles, factory:factory, mode:mode,
+    backhaulPct:backhaul*100, damageRate:damageRate
   };
 }
 
@@ -722,6 +727,8 @@ function mapHeader(h){
   if(/货值/.test(s)) return "value";
   if(/退货/.test(s)) return "returnrate";
   if(/账期/.test(s)) return "paydays";
+  if(/返程|配货率/.test(s)) return "backhaul";
+  if(/货损|保险费率/.test(s)) return "damagerate";
   if(/模式|车型/.test(s)) return "mode";
   return null;
 }
@@ -739,16 +746,24 @@ function evalRow(rec, idx){
     else if(m==="整车" || /ftl/i.test(m)) mode="ftl";
     else errs.push("干线模式无法识别：「"+m+"」");
   }
+  var bhRow = pf(rec.backhaul);
+  if(!isNaN(bhRow) && (bhRow<0 || bhRow>100)) errs.push("返程配货率须在 0–100 之间");
+  var drRow = pf(rec.damagerate);
+  if(!isNaN(drRow) && drRow<0) errs.push("货损率不能为负");
   if(errs.length) return { ok:false, idx:idx, line:line||("第 "+(idx+1)+" 行"), reason:errs.join("；") };
   var pieces = pf(rec.pieces); if(isNaN(pieces)) pieces = 20;
   var value = pf(rec.value); if(isNaN(value)) value = 0;
   var rr = pf(rec.returnrate); if(isNaN(rr)) rr = num("f_returnrate",5);
   var pd = pf(rec.paydays); if(isNaN(pd)) pd = 0;
   var base = { dist:dist, weight:weight, volume:volume, mode:mode, value:value, returnrate:rr, paydays:pd };
+  /* 逐行参数覆盖：填了才覆盖（返程覆盖预设值、货损覆盖全局值），空着不进 rowOver，行为与旧模板一致 */
+  var rowOver = {};
+  if(!isNaN(bhRow)) rowOver.backhaul = bhRow;
+  if(!isNaN(drRow)) rowOver.damagerate = drRow;
   var bwPre = Math.max(weight, volume*num("f_volcoeff",250));
   var prices={}, main=null, trunk=0;
-  PRESET_ORDER.forEach(function(k){ var r=compute(mergeOver(base, presetOver(k, bwPre))); prices[k]=r.price; if(k===batchPreset){ main=r; trunk=r.segs[2].amt; } });
-  var cmpBase = mergeOver(base, presetOver(batchPreset, bwPre));
+  PRESET_ORDER.forEach(function(k){ var r=compute(mergeOver(mergeOver(base, presetOver(k, bwPre)), rowOver)); prices[k]=r.price; if(k===batchPreset){ main=r; trunk=r.segs[2].amt; } });
+  var cmpBase = mergeOver(mergeOver(base, presetOver(batchPreset, bwPre)), rowOver);
   var ltlPrice = compute(mergeOver(cmpBase, {mode:"ltl", factory:state.factory})).price;
   var ftlPrice = compute(mergeOver(cmpBase, {mode:"ftl", factory:state.factory, wholeTruck:true})).price;
   var cheaperMode = ltlPrice<=ftlPrice ? "零担" : "整车";
@@ -758,7 +773,8 @@ function evalRow(rec, idx){
   return { ok:true, idx:idx, line:line, from:(rec.from||"").trim(), to:(rec.to||"").trim(), dist:dist, weight:weight, volume:volume,
     pieces:pieces, value:value, returnrate:rr, paydays:pd, mode:mode,
     bw:main.bw, win:(main.volW>main.realW ? "体积重胜出" : (main.volW===main.realW ? "实重与体积重相同" : "实重胜出")),
-    cost:main.total, price:main.price, perKg:main.perKg, perTon:(weight>0?main.price/(weight/1000):0), perTonTax:(weight>0?main.price/(weight/1000)*1.09:0), prices:prices, trunk:trunk, ltlPrice:ltlPrice, ftlPrice:ftlPrice, cheaperMode:cheaperMode, existing:existing, dev:dev, diag:diag };
+    cost:main.total, price:main.price, perKg:main.perKg, perTon:(weight>0?main.price/(weight/1000):0), perTonTax:(weight>0?main.price/(weight/1000)*1.09:0), prices:prices, trunk:trunk, ltlPrice:ltlPrice, ftlPrice:ftlPrice, cheaperMode:cheaperMode, existing:existing, dev:dev, diag:diag,
+    backhaulEff:main.backhaulPct, backhaulOverride:!isNaN(bhRow), damageEff:main.damageRate, damageOverride:!isNaN(drRow) };
 }
 function processBatch(arrays){
   if(!arrays || !arrays.length){ batchToast("没有读到数据行"); return; }
@@ -774,6 +790,7 @@ function processBatch(arrays){
   renderBatch();
 }
 function diagClass(d){ return d==="亏损风险"||d==="明显偏高" ? "diag-bad" : d==="合理" ? "diag-ok" : "diag-warn"; }
+function fmtTrim(v, digits){ return String(parseFloat(Number(v).toFixed(digits))); }
 function renderBatch(){
   var okRows = batchResults.filter(function(r){ return r.ok; });
   var failRows = batchResults.filter(function(r){ return !r.ok; });
@@ -795,10 +812,10 @@ function renderBatch(){
   $("batchSummary").innerHTML = sumHtml;
 
   var others = PRESET_ORDER.filter(function(k){ return k!==batchPreset; });
-  var html = "<div style='overflow-x:auto'><table class='batch-table'><thead><tr><th>线路</th><th>计费重量</th><th>完全成本（底线）</th><th>建议价（"+PRESETS[batchPreset].label+"）</th><th>元/kg</th><th>折合元/吨（不含税）</th><th>含税元/吨（×1.09）</th><th>零担建议价</th><th>整车建议价（包车）</th><th>"+PRESETS[others[0]].label+"价</th><th>"+PRESETS[others[1]].label+"价</th><th>干线段</th><th>现有报价 / 偏差 / 诊断</th><th>操作</th></tr></thead><tbody>";
+  var html = "<div style='overflow-x:auto'><table class='batch-table'><thead><tr><th>线路</th><th>计费重量</th><th>完全成本（底线）</th><th>建议价（"+PRESETS[batchPreset].label+"）</th><th>元/kg</th><th>折合元/吨（不含税）</th><th>含税元/吨（×1.09）</th><th>零担建议价</th><th>整车建议价（包车）</th><th>"+PRESETS[others[0]].label+"价</th><th>"+PRESETS[others[1]].label+"价</th><th>干线段</th><th>返程 %（生效）</th><th>货损 ‰（生效）</th><th>现有报价 / 偏差 / 诊断</th><th>操作</th></tr></thead><tbody>";
   batchResults.forEach(function(r){
     if(!r.ok){
-      html += "<tr class='batch-err'><td data-label='线路'>"+esc(r.line)+"</td><td colspan='13' style='text-align:left'>⚠ "+esc(r.reason)+"（已跳过计价）</td></tr>";
+      html += "<tr class='batch-err'><td data-label='线路'>"+esc(r.line)+"</td><td colspan='15' style='text-align:left'>⚠ "+esc(r.reason)+"（已跳过计价）</td></tr>";
       return;
     }
     var exCell = "—";
@@ -815,12 +832,15 @@ function renderBatch(){
       + "<td data-label='"+PRESETS[others[0]].label+"' class='num'>"+fmt(r.prices[others[0]])+"</td>"
       + "<td data-label='"+PRESETS[others[1]].label+"' class='num'>"+fmt(r.prices[others[1]])+"</td>"
       + "<td data-label='干线段' class='num'>"+fmt(r.trunk)+"</td>"
+      + "<td data-label='返程%（生效）' class='num'>"+fmtTrim(r.backhaulEff,1)+"%"+(r.backhaulOverride?" <span class='sens-win'>逐行</span>":"")+"</td>"
+      + "<td data-label='货损‰（生效）' class='num'>"+fmtTrim(r.damageEff,2)+"‰"+(r.damageOverride?" <span class='sens-win'>逐行</span>":"")+"</td>"
       + "<td data-label='现有/诊断'>"+exCell+"</td>"
       + "<td data-label='操作'><button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px' data-bring='"+r.idx+"'>带入单票计算器</button></td></tr>";
   });
   html += "</tbody></table></div>";
   $("batchResult").innerHTML = html;
   $("b_export").style.display = batchResults.length ? "" : "none";
+  $("b_recalc").disabled = !batchResults.length;
   var btns = document.querySelectorAll("[data-bring]");
   for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click", function(){
     var r = batchResults[parseInt(this.getAttribute("data-bring"),10)]; if(!r || !r.ok) return;
@@ -868,16 +888,23 @@ $("csvCopyBtn").addEventListener("click", function(){
   } else fallback();
 });
 $("csvFallbackClose").addEventListener("click", function(){ $("csvFallback").style.display = "none"; });
-var BATCH_EXAMPLE = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,现有报价(元)\n"
-  + "北京—上海（重货）,北京,上海,1300,2000,5,40,80000,3,30,零担,3600\n"
-  + "北京—上海（泡货）,北京,上海,1300,800,4,20,50000,5,0,零担,1500\n"
-  + "北京—义乌（小票）,北京,义乌,1410,150,0.8,8,12000,8,0,零担,\n"
-  + "上海—北京（整车大票）,上海,北京,1300,8000,30,120,300000,2,60,整车,9800\n"
-  + "北京—天津（缺距离）,北京,天津,,500,2,10,20000,5,0,零担,";
+var BATCH_EXAMPLE = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,返程配货率(%),货损率(‰),现有报价(元)\n"
+  + "北京—上海（重货）,北京,上海,1300,2000,5,40,80000,3,30,零担,,,3600\n"
+  + "北京—上海（泡货）,北京,上海,1300,800,4,20,50000,5,0,零担,,,1500\n"
+  + "北京—义乌（小票）,北京,义乌,1410,150,0.8,8,12000,8,0,零担,,,\n"
+  + "上海—北京（整车大票）,上海,北京,1300,8000,30,120,300000,2,60,整车,,,9800\n"
+  + "北京—天津（缺距离）,北京,天津,,500,2,10,20000,5,0,零担,,,";
 $("b_preset").addEventListener("change", function(){ batchPreset = this.value; if(lastArrays) processBatch(lastArrays); });
+$("b_recalc").addEventListener("click", function(){
+  if(!lastArrays){ batchToast("请先导入数据，再按当前参数重算"); return; }
+  processBatch(lastArrays);
+  batchToast("已按当前参数重算 ✓（逐行覆盖列继续生效）");
+});
 $("b_example").addEventListener("click", function(){ processBatch(parseDelimited(BATCH_EXAMPLE)); batchToast("示例数据已载入并计价"); });
 $("b_template").addEventListener("click", function(){
-  var tpl = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,现有报价(元)\n北京—上海,北京,上海,1300,800,4,20,50000,5,0,零担,\n";
+  var tpl = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,返程配货率(%),货损率(‰),现有报价(元)\n"
+    + "北京—上海（逐行参数示范）,北京,上海,1300,800,4,20,50000,5,0,零担,80,0.5,\n"
+    + "北京—上海（用预设/全局参数）,北京,上海,1300,800,4,20,50000,5,0,零担,,,\n";
   downloadBlob("﻿"+tpl, "门到门批量报价模板.csv", "text/csv;charset=utf-8");
   showCsvFallback("CSV 模板（下载不到也能直接用）",
     "已尝试下载文件；如果没有开始下载（在应用内打开页面时，下载常被拦截），不用等文件——点下方「复制内容」，粘贴到 Excel 会自动分列，照示例行往下填；填好后把整张表复制回来，粘贴到下方「从 Excel 粘贴」即可计价，也可以在 Excel 里另存为 CSV 再上传。",
@@ -912,11 +939,14 @@ $("b_file").addEventListener("change", function(){
 $("b_export").addEventListener("click", function(){
   if(!batchResults.length) return;
   var others = PRESET_ORDER.filter(function(k){ return k!==batchPreset; });
-  var rows = [["线路","距离km","实重kg","体积m³","计费重量kg","计费胜出","完全成本（底线）","建议价（"+PRESETS[batchPreset].label+"）","元/kg","折合元/吨（不含税）","含税元/吨（×1.09）","零担建议价","整车建议价（包车）","更低模式",PRESETS[others[0]].label+"建议价",PRESETS[others[1]].label+"建议价","干线段","现有报价","偏差%","诊断","状态/备注"]];
+  var rows = [["线路","距离km","实重kg","体积m³","计费重量kg","计费胜出","完全成本（底线）","建议价（"+PRESETS[batchPreset].label+"）","元/kg","折合元/吨（不含税）","含税元/吨（×1.09）","零担建议价","整车建议价（包车）","更低模式",PRESETS[others[0]].label+"建议价",PRESETS[others[1]].label+"建议价","干线段","返程配货率%（生效）","货损率‰（生效）","现有报价","偏差%","诊断","状态/备注"]];
   function csvq(v){ v=String(v===null||v===undefined?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
   batchResults.forEach(function(r){
-    if(!r.ok){ rows.push([r.line,"","","","","","","","","","","","","","","","","","","","","错误："+r.reason]); return; }
-    rows.push([r.line, r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, r.cost.toFixed(2), r.price.toFixed(2), r.perKg.toFixed(2), r.perTon.toFixed(2), r.perTonTax.toFixed(2), r.ltlPrice.toFixed(2), r.ftlPrice.toFixed(2), r.cheaperMode, r.prices[others[0]].toFixed(2), r.prices[others[1]].toFixed(2), r.trunk.toFixed(2), r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, "已计价"]);
+    if(!r.ok){ var er=[r.line]; while(er.length<rows[0].length-1) er.push(""); er.push("错误："+r.reason); rows.push(er); return; }
+    var overNote = (r.backhaulOverride||r.damageOverride)
+      ? "已计价（逐行覆盖："+[r.backhaulOverride?"返程"+fmtTrim(r.backhaulEff,1)+"%":null, r.damageOverride?"货损"+fmtTrim(r.damageEff,2)+"‰":null].filter(Boolean).join("、")+"）"
+      : "已计价";
+    rows.push([r.line, r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, r.cost.toFixed(2), r.price.toFixed(2), r.perKg.toFixed(2), r.perTon.toFixed(2), r.perTonTax.toFixed(2), r.ltlPrice.toFixed(2), r.ftlPrice.toFixed(2), r.cheaperMode, r.prices[others[0]].toFixed(2), r.prices[others[1]].toFixed(2), r.trunk.toFixed(2), fmtTrim(r.backhaulEff,1), fmtTrim(r.damageEff,2), r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, overNote]);
   });
   var lines = rows.map(function(row){ return row.map(csvq).join(","); });
   var d = new Date(); var ds = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");

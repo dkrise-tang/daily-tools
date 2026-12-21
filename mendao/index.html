@@ -99,7 +99,7 @@ tr.batch-err td{background:var(--danger-bg);color:var(--danger)}
   #modeCompare td::before{content:attr(data-label);color:var(--muted);font-size:12.5px;text-align:left;flex:none}
   /* 批量表列多：手机端在表格容器内横向滚动，页面本身不溢出 */
   .batch-wrap{max-width:100%}
-  .batch-table{min-width:1440px}
+  .batch-table{min-width:1720px}
 }
 
 /* 单票输出分块：成本（琥珀） vs 建议报价（青绿）；批量输出只有线路信息（浅灰）+ 成本（琥珀） */
@@ -123,7 +123,7 @@ tr.batch-err td{background:var(--danger-bg);color:var(--danger)}
 .sum-box.quote{background:var(--quote-cell);border-color:var(--quote-bg)}
 .sum-box.quote .block-title{color:var(--quote-ink)}
 .batch-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
-.batch-table{min-width:1440px}
+.batch-table{min-width:1720px}
 .batch-table th,.batch-table td{white-space:nowrap;padding:8px 8px}
 .batch-table td:first-child{white-space:normal;min-width:150px}
 .batch-table .group-row th{text-align:center;font-size:14.5px;font-weight:800;letter-spacing:.06em;padding:9px 8px;border-bottom:2px solid var(--line)}
@@ -416,7 +416,7 @@ html{scroll-behavior:smooth}
     · 回单不只是 ¥10 手续费：合同若「见回单付款」，回单周期会拉长实际账期，资金成本请把回单天数并入账期一起算。<br>
     · 报价先定清含税口径：运输服务增值税 9%，本页价格为不含税测算口径，对外报价时请另行确认。<br>
     · 口径只有整车 / 零担两个，与模块一报价模式同步：整车没有提送货费、只有始发 / 目的装卸费（元/吨 × 计费吨数，默认各 9 元/吨）；零担提送费按提货车（4.2 米城配车，载重 2,500 kg、容积 7 m³、装载率默认 80%）容量份额分摊：份额 = max（计费重 ÷（载重 × 装载率），体积 ÷（容积 × 装载率）），不封顶；计费重达到免提送门槛（默认 1,000 kg，填 0 不免）时提货、配送全免，装卸费（始发、目的各按元/吨 × 计费吨数，默认各 30 元/吨）照收，不含分拣中心固定摊销。退货预提的逆向段引用提货 / 配送段时同样按此新口径（免提送的票逆向提送也为 0）。返程配货率手工填写、两口径共用。整车 vs 零担对比中整车按包车（至少 1 车）计，临界计费重 = 车公里成本 × 1000 ÷ 零担费率（1 车实载内、最低收费不触发时）。<br>
-    · 批量逐行参数：模板「返程配货率 %」填了覆盖模块二第 4 组手工返程率、「货损率 ‰」填了覆盖全局货损率，空着用手工 / 全局值，同一行逐行模式成本与双模式成本口径一致（批量输出全部为不含税、不含利润的完全成本）；批量逐行口径由每行干线模式决定（整车行只算装卸（元/吨 × 计费吨数）、零担行算提送（份额分摊、满门槛免提送）+装卸），零担行另可逐行填「提送方式」（空 = 门到门；站到站 / 自提自送提送为 0、只提货 / 只送货只算一端，装卸照算，退货预提逆向段按实际提送段计）；导入后改模块二参数，点「按当前参数重算」刷新结果，逐行覆盖继续生效。</p>
+    · 批量逐行参数：模板「返程配货率 %」填了覆盖模块二第 4 组手工返程率、「货损率 ‰」填了覆盖全局货损率，空着用手工 / 全局值，同一行逐行模式成本与双模式成本口径一致（批量输出全部为不含税、不含利润的完全成本）；批量逐行口径由每行干线模式决定（整车行只算装卸（元/吨 × 计费吨数）、零担行算提送（份额分摊、满门槛免提送）+装卸），零担行另可逐行填「提送方式」（空 = 门到门；站到站 / 自提自送提送为 0、只提货 / 只送货只算一端，装卸照算，退货预提逆向段按实际提送段计）；导入后改模块二参数，点「按当前参数重算」刷新结果，逐行覆盖继续生效。批量成本块列序：整车成本（包车）→ 零担成本 → 更低模式 → 成本构成三段 → 折合单价四列（成本元/吨公里 / 公斤 / 立方 / 折合成本元/吨）→ 偏差诊断；成本构成三段按逐行模式拆分——干线段、提送货装卸（提货费 + 配送费 + 始发装卸 + 目的装卸）、隐形成本（货损预提 + 管理分摊 + 资金成本 + 退货预提 + 回单费），三段之和 = 逐行模式成本（整车行 = 整车成本、零担行 = 零担成本），单价按逐行模式成本折算。</p>
   </div>
   </section>
 
@@ -425,8 +425,8 @@ html{scroll-behavior:smooth}
   <!-- 模块三 · 批量导入报价 -->
   <div class="card" id="batchCard">
     <h2>批量导入 · 批量生成价格</h2>
-    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的五组模型和当前参数</strong>（含本机已保存的参数）计价；每行按其干线模式取组 4 构成（整车行只有装卸费、零担行含提送货（按提货车容量份额分摊，计费重满免提送门槛免收）与装卸（按元/吨 × 计费吨数，免提送时照收）），并同时给出成本元/吨公里、成本元/公斤、成本元/立方三列成本单价（<strong>单价按逐行模式成本折算</strong>，即整车行按整车口径成本、零担行按零担口径成本）。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出。结果表与导出文件均按<strong>线路信息 → 成本</strong>两块分组排列：<strong>导出 Excel（.xls）带底色分组</strong>（线路信息浅灰、成本琥珀，Excel / WPS 直接打开）；CSV 是纯文本格式、本身不带颜色，需要颜色请用 Excel 导出。</p>
-    <div class="bill-note" style="background:var(--cost-head);color:var(--cost-ink)"><strong>口径：本表全部为不含税、不含利润的完全成本。</strong>销售价 = 成本 ÷（1 − 目标毛利率），含税价再 × 1.09；单票报价区仍显示含毛利的建议价。</div>
+    <p class="hint">一次导入多票货，逐行按与单票计算器<strong>完全相同的五组模型和当前参数</strong>（含本机已保存的参数）计价；每行按其干线模式取组 4 构成（整车行只有装卸费、零担行含提送货（按提货车容量份额分摊，计费重满免提送门槛免收）与装卸（按元/吨 × 计费吨数，免提送时照收）），成本块列序为：<strong>整车成本（包车）→ 零担成本 → 更低模式 → 成本构成三段（干线段 / 提送货装卸 / 隐形成本）→ 折合单价（成本元/吨公里、成本元/公斤、成本元/立方、折合成本元/吨）</strong>；<strong>成本构成三段按逐行模式拆分</strong>（提送货装卸 = 提货费 + 配送费 + 始发装卸 + 目的装卸；隐形成本 = 货损预提 + 管理分摊 + 资金成本 + 退货预提 + 回单费），三段之和 = 逐行模式成本（整车行 = 整车成本、零担行 = 零担成本），<strong>单价按逐行模式成本折算</strong>。文件只在<strong>本浏览器本地解析、不上传</strong>；导入结果<strong>刷新后不保存</strong>，请及时导出。结果表与导出文件均按<strong>线路信息 → 成本</strong>两块分组排列：<strong>导出 Excel（.xls）带底色分组</strong>（线路信息浅灰、成本琥珀，Excel / WPS 直接打开）；CSV 是纯文本格式、本身不带颜色，需要颜色请用 Excel 导出。</p>
+    <div class="bill-note" style="background:var(--cost-head);color:var(--cost-ink)"><strong>口径：本表全部为不含税、不含利润的完全成本。</strong>成本构成三段（干线段 / 提送货装卸 / 隐形成本）按逐行模式拆分，三段之和 = 逐行模式成本（整车行 = 整车成本、零担行 = 零担成本）；单价按逐行模式成本折算。销售价 = 成本 ÷（1 − 目标毛利率），含税价再 × 1.09；单票报价区仍显示含毛利的建议价。</div>
     <p class="hint" style="margin-bottom:2px">批量逐行口径由每行「干线模式」决定（整车 / 零担），缺省用页面当前模式：<strong id="b_caliber_label">零担</strong>。返程配货率用模块二第 4 组手工值，模板逐行填了则覆盖该行。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">
       <label class="btn file-btn" for="b_file">上传 CSV / Excel</label>
@@ -449,7 +449,7 @@ html{scroll-behavior:smooth}
       <textarea id="b_paste" class="batch-ta" rows="5" placeholder="从 Excel 复制表格（含表头）后粘贴到这里"></textarea>
       <button type="button" class="btn" id="b_pasteBtn">解析粘贴内容</button>
     </details>
-    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用模块一本票输入的退货率）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用模块一当前模式）、现有报价元（用于与成本的偏差诊断；现有报价通常含税含利润，与成本口径不可直接比），<strong>提送方式</strong>（选填，空着 = 门到门；仅零担行生效，整车行本无提送费、忽略此列）：<strong>门到门</strong> 提货 + 配送都算（份额分摊 / 满门槛免提送不变）、<strong>站到站</strong>（或自提自送 / 自送自提）提送费为 0、装卸照算、<strong>上门提货</strong>（或只提货）只算提货费、<strong>送货上门</strong>（或只送货）只算配送费；别名列名：服务方式 / 提送，无法识别的值该行报错跳过。结果表「提送方式」列与导出 CSV 显示生效值。以及两列<strong>逐行参数</strong>：<strong>返程配货率 %</strong>（0–100，填了覆盖模块二第 4 组手工返程配货率、空着用手工值；别名：返程率 / 配货率）、<strong>货损率 ‰</strong>（填了覆盖全局货损率、空着用全局值；别名：保险费率）。逐行覆盖同时作用于该行逐行模式成本与零担 / 整车双列成本，结果表「返程配货率%（生效）/ 货损率‰（生效）」两列（在线路信息块）显示实际生效值（标「逐行」为本行填写覆盖）。导入后改了模块二参数，点结果下方「按当前参数重算」即可刷新，不用重新上传；批量表三列成本单价（单价按逐行模式成本折算：成本元/吨公里 = 逐行模式成本 ÷（计费吨数 × 距离）、成本元/公斤 = 逐行模式成本 ÷ 计费重、成本元/立方 = 逐行模式成本 ÷ 体积）常驻同时显示，不随模块一报价方式切换变化（切换只控制单票结果区呈现）。结果含折合成本元/吨（逐行模式成本 ÷ 实重吨数，不含税不含利润）一列，并另加「零担成本 / 整车成本（包车）」双列同屏对比、标注更低者，导出 CSV / Excel 同步包含；双列各自按对应口径的组 4 构成计（零担列含提送（份额分摊、满门槛免提送）+装卸，整车列只有装卸），均为对应模式的完全成本。偏差诊断为现有报价相对逐行模式成本的偏差，现有报价通常含税含利润、与成本口径不可直接比，仅作参考。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
+    <p class="hint" style="margin-top:10px">必填列：线路名（或始发 + 目的）、干线距离 km、实重 kg、体积 m³。选填：件数（缺省 20）、货值元（缺省 0，货损准备金按 0 计）、退货率 %（缺省用模块一本票输入的退货率）、账期天数（缺省 0）、干线模式（零担 / 整车，缺省用模块一当前模式）、现有报价元（用于与成本的偏差诊断；现有报价通常含税含利润，与成本口径不可直接比），<strong>提送方式</strong>（选填，空着 = 门到门；仅零担行生效，整车行本无提送费、忽略此列）：<strong>门到门</strong> 提货 + 配送都算（份额分摊 / 满门槛免提送不变）、<strong>站到站</strong>（或自提自送 / 自送自提）提送费为 0、装卸照算、<strong>上门提货</strong>（或只提货）只算提货费、<strong>送货上门</strong>（或只送货）只算配送费；别名列名：服务方式 / 提送，无法识别的值该行报错跳过。结果表「提送方式」列与导出 CSV 显示生效值。以及两列<strong>逐行参数</strong>：<strong>返程配货率 %</strong>（0–100，填了覆盖模块二第 4 组手工返程配货率、空着用手工值；别名：返程率 / 配货率）、<strong>货损率 ‰</strong>（填了覆盖全局货损率、空着用全局值；别名：保险费率）。逐行覆盖同时作用于该行逐行模式成本与零担 / 整车双列成本，结果表「返程配货率%（生效）/ 货损率‰（生效）」两列（在线路信息块）显示实际生效值（标「逐行」为本行填写覆盖）。导入后改了模块二参数，点结果下方「按当前参数重算」即可刷新，不用重新上传；批量表三列成本单价（单价按逐行模式成本折算：成本元/吨公里 = 逐行模式成本 ÷（计费吨数 × 距离）、成本元/公斤 = 逐行模式成本 ÷ 计费重、成本元/立方 = 逐行模式成本 ÷ 体积）常驻同时显示，不随模块一报价方式切换变化（切换只控制单票结果区呈现）。成本块先列「整车成本（包车）/ 零担成本」双列同屏对比、标注更低模式，接着是成本构成三段「干线段 / 提送货装卸 / 隐形成本」（按逐行模式与提送方式拆分：提送货装卸 = 提货费 + 配送费 + 始发装卸 + 目的装卸，隐形成本 = 货损预提 + 管理分摊 + 资金成本 + 退货预提 + 回单费；三段之和 = 逐行模式成本，整车行 = 整车成本、零担行 = 零担成本），最后是折合单价四列（成本元/吨公里 / 成本元/公斤 / 成本元/立方 / 折合成本元/吨，按逐行模式成本折算；折合成本元/吨 = 逐行模式成本 ÷ 实重吨数），偏差诊断放最后，导出 CSV / Excel 同步此列序；双列各自按对应口径的组 4 构成计（零担列含提送（份额分摊、满门槛免提送）+装卸，整车列只有装卸、至少 1 车），均为对应模式的完全成本。偏差诊断为现有报价相对逐行模式成本的偏差，现有报价通常含税含利润、与成本口径不可直接比，仅作参考。表头别名兼容：重量 / 货重 → 实重，方数 / 立方 → 体积，公里 → 距离，现价 / 承运商报价 → 现有报价。</p>
     <div id="batchSummary"></div>
     <div id="batchResult"></div>
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -705,6 +705,8 @@ function compute(over){
       {name:"管理分摊", amt:mgmt, note:"小计 × "+num("p_mgmtrate",3)+"%"}
     ],
     subtotal:subtotal, total:total, price:price, groups:groups, volume:volM3,
+    /* 成本构成三段（批量 breakdown）：干线段 + 提送货装卸（提货+配送+始发装卸+目的装卸）+ 隐形成本（货损预提+管理分摊+资金成本+退货预提+回单费）= 完全成本 total */
+    breakdownTrunk:s3, breakdownEnds:s1+s2+s4+s5, breakdownHidden:s6+s7+damage+capital+mgmt,
     perKg: bw>0 ? price/bw : 0,
     trunkTonKm: (tons*dist)>0 ? s3/(tons*dist) : 0, truckKm:km.total, vehicles:vehicles, factory:factory, mode:mode,
     backhaulPct:backhaul*100, damageRate:damageRate, pickupShare:pickupShare, freePickup:freePickup, freeThreshold:freeThreshold, deliveryMode:deliveryMode
@@ -958,10 +960,13 @@ function evalRow(rec, idx){
   if(!isNaN(drRow)) rowOver.damagerate = drRow;
   /* 逐行干线模式决定组4构成：整车行只有装卸，零担行提送（份额分摊、满门槛免提送）+装卸；返程用手工值或逐行覆盖 */
   var cmpBase = mergeOver(base, rowOver);
-  var main = compute(cmpBase), trunk = main.segs[2].amt;
-  /* 批量输出全部为不含税、不含利润的完全成本：逐行模式成本 = 该行完全成本（仅作单价折算与汇总，不再单独成列），双列为对应模式完全成本 */
-  var ltlCost = compute(mergeOver(cmpBase, {mode:"ltl"})).total;
-  var ftlCost = compute(mergeOver(cmpBase, {mode:"ftl", wholeTruck:true})).total;
+  /* 批量输出全部为不含税、不含利润的完全成本：逐行模式成本整车行 = 整车成本（包车，至少1车）、零担行 = 零担成本；
+     成本构成三段（干线段 / 提送货装卸 / 隐形成本）按逐行模式拆分，三段之和 = 逐行模式成本，单价亦按逐行模式成本折算 */
+  var ltlCalc = compute(mergeOver(cmpBase, {mode:"ltl"}));
+  var ftlCalc = compute(mergeOver(cmpBase, {mode:"ftl", wholeTruck:true}));
+  var main = mode==="ftl" ? ftlCalc : ltlCalc, trunk = main.breakdownTrunk;
+  var ltlCost = ltlCalc.total;
+  var ftlCost = ftlCalc.total;
   var cheaperMode = ltlCost<=ftlCost ? "零担" : "整车";
   var existing = pf(rec.existing); if(isNaN(existing)) existing = null;
   var dev=null, diag="";
@@ -970,7 +975,7 @@ function evalRow(rec, idx){
   return { ok:true, idx:idx, line:line, from:(rec.from||"").trim(), to:(rec.to||"").trim(), dist:dist, weight:weight, volume:volume,
     pieces:pieces, value:value, returnrate:rr, paydays:pd, mode:mode,
     bw:main.bw, win:(main.volW>main.realW ? "体积重胜出" : (main.volW===main.realW ? "实重与体积重相同" : "实重胜出")),
-    cost:main.total, costPrice:main.total, perTon:(weight>0?main.total/(weight/1000):0), trunk:trunk, ltlCost:ltlCost, ftlCost:ftlCost, cheaperMode:cheaperMode, existing:existing, dev:dev, diag:diag,
+    cost:main.total, costPrice:main.total, perTon:(weight>0?main.total/(weight/1000):0), trunk:trunk, ends:main.breakdownEnds, hiddenCost:main.breakdownHidden, ltlCost:ltlCost, ftlCost:ftlCost, cheaperMode:cheaperMode, existing:existing, dev:dev, diag:diag,
     backhaulEff:main.backhaulPct, backhaulOverride:!isNaN(bhRow), damageEff:main.damageRate, damageOverride:!isNaN(drRow),
     deliveryMode:deliveryMode, deliveryLabel:(mode==="ftl" ? "—（整车无提送）" : deliveryLabel) };
 }
@@ -1000,12 +1005,14 @@ function renderBatch(){
   var mainLabel = "按逐行模式";
   var costTotal = okRows.reduce(function(s,r){ return s+r.cost; }, 0);
   var trunkTotal = okRows.reduce(function(s,r){ return s+r.trunk; }, 0);
+  var endsTotal = okRows.reduce(function(s,r){ return s+r.ends; }, 0);
+  var hiddenTotal = okRows.reduce(function(s,r){ return s+r.hiddenCost; }, 0);
   var ltlTotal = okRows.reduce(function(s,r){ return s+r.ltlCost; }, 0);
   var ftlTotal = okRows.reduce(function(s,r){ return s+r.ftlCost; }, 0);
   /* 汇总：全部成本口径（不含税、不含利润），只有一个成本块 */
   var sumHtml = "<div class='bill-note'>成功 <strong>"+okRows.length+"</strong> 行 · 失败 <strong>"+failRows.length+"</strong> 行 · 总计费重量 <strong>"+totTons.toFixed(3)+" 吨</strong> · 以下全部为不含税、不含利润的完全成本；销售价 = 成本 ÷（1 − 目标毛利率 "+num("p_margin",15)+"%），含税价再 × 1.09</div>"
     + "<div class='sum-box cost' style='margin:10px 0'><p class='block-title'>成本合计</p>"
-    + "逐行模式成本合计（"+mainLabel+"：整车行按整车口径、只有装卸；零担行按零担口径、提送（份额分摊、满门槛免提送）+装卸） <strong>"+fmt(costTotal)+"</strong><br>其中干线段合计 <strong>"+fmt(trunkTotal)+"</strong>";
+    + "逐行模式成本合计（"+mainLabel+"：整车行 = 整车成本（包车）、只有装卸；零担行 = 零担成本、提送（份额分摊、满门槛免提送）+装卸） <strong>"+fmt(costTotal)+"</strong><br>成本构成（按逐行模式拆分）：干线段合计 <strong>"+fmt(trunkTotal)+"</strong> + 提送货装卸合计 <strong>"+fmt(endsTotal)+"</strong> + 隐形成本合计 <strong>"+fmt(hiddenTotal)+"</strong>";
   if(okRows.length) sumHtml += "<br>双模式成本合计（各按对应口径组4构成）：零担成本 <strong>"+fmt(ltlTotal)+"</strong> · 整车成本（包车） <strong>"+fmt(ftlTotal)+"</strong>（整车至少 1 车；零担 "+okRows.filter(function(r){return r.cheaperMode==="零担";}).length+" 行更低，整车 "+okRows.filter(function(r){return r.cheaperMode==="整车";}).length+" 行更低）";
   if(exRows.length){
     sumHtml += "<br>有现有报价 "+exRows.length+" 行：现有总计 "+fmt(exTotal)+"，与逐行模式成本总计 "+fmt(selTotal)+" 差额 <strong>"+fmt(exTotal-selTotal)+"</strong>（现有报价通常含税含利润、与成本口径不可直接比）；明显高于成本行占比 "+(highRows/exRows.length*100).toFixed(0)+"%（"+highRows+"/"+exRows.length+"）";
@@ -1014,14 +1021,16 @@ function renderBatch(){
   if(okRows.some(function(r){ return r.value===0; })) sumHtml += "<p class='hint'>注：货值缺省为 0 的行，货损准备金按 0 计。</p>";
   $("batchSummary").innerHTML = sumHtml;
 
-  /* 两级表头分组：①线路信息 10列 ②成本 10列（全部不含税、不含利润；单价按逐行模式成本折算；含偏差诊断与操作） */
-  var colCount = 20;
+  /* 两级表头分组：①线路信息 10列 ②成本 12列（全部不含税、不含利润；顺序：整车成本 → 零担成本 → 更低模式 →
+     成本构成三段（干线段 / 提送货装卸 / 隐形成本，按逐行模式拆分，三段和 = 逐行模式成本）→ 折合单价四列（按逐行模式成本折算）→ 偏差诊断 → 操作） */
+  var colCount = 22;
   var html = "<div class='batch-wrap'><table class='batch-table'><thead>"
-    + "<tr class='group-row'><th class='grp-info' colspan='10'>线路信息</th><th class='grp-cost grp-sep' colspan='10'>成本（不含税、不含利润；单价按逐行模式成本折算）</th></tr>"
+    + "<tr class='group-row'><th class='grp-info' colspan='10'>线路信息</th><th class='grp-cost grp-sep' colspan='12'>成本（不含税、不含利润；成本构成三段按逐行模式拆分，单价按逐行模式成本折算）</th></tr>"
     + "<tr>"
     + "<th class='col-info'>线路名</th><th class='col-info'>干线距离km</th><th class='col-info'>实重kg</th><th class='col-info'>体积m³</th><th class='col-info'>计费重量kg</th><th class='col-info'>计费胜出</th><th class='col-info'>干线模式</th><th class='col-info'>提送方式</th><th class='col-info'>返程配货率%（生效）</th><th class='col-info'>货损率‰（生效）</th>"
-    + "<th class='col-cost grp-sep'>干线段</th>"
-    + "<th class='col-cost'>成本元/吨公里</th><th class='col-cost'>成本元/公斤</th><th class='col-cost'>成本元/立方</th><th class='col-cost'>折合成本元/吨</th><th class='col-cost'>零担成本</th><th class='col-cost'>整车成本（包车）</th><th class='col-cost'>更低模式</th><th class='col-cost'>偏差诊断（vs成本）</th><th class='col-cost'>操作</th>"
+    + "<th class='col-cost grp-sep'>整车成本（包车）</th><th class='col-cost'>零担成本</th><th class='col-cost'>更低模式</th>"
+    + "<th class='col-cost'>干线段</th><th class='col-cost'>提送货装卸</th><th class='col-cost'>隐形成本</th>"
+    + "<th class='col-cost'>成本元/吨公里</th><th class='col-cost'>成本元/公斤</th><th class='col-cost'>成本元/立方</th><th class='col-cost'>折合成本元/吨</th><th class='col-cost'>偏差诊断（vs成本）</th><th class='col-cost'>操作</th>"
     + "</tr></thead><tbody>";
   batchResults.forEach(function(r){
     if(!r.ok){
@@ -1040,14 +1049,16 @@ function renderBatch(){
       + "<td>"+esc(r.deliveryLabel)+"</td>"
       + "<td class='num'>"+fmtTrim(r.backhaulEff,1)+"%"+(r.backhaulOverride?" <span class='sens-win'>逐行</span>":"")+"</td>"
       + "<td class='num'>"+fmtTrim(r.damageEff,2)+"‰"+(r.damageOverride?" <span class='sens-win'>逐行</span>":"")+"</td>"
-      + "<td class='num col-cost grp-sep'>"+fmt(r.trunk)+"</td>"
+      + "<td class='num col-cost grp-sep'>"+(r.cheaperMode==="整车"?"<strong>"+fmt(r.ftlCost)+"</strong> <span class='sens-win'>更低</span>":fmt(r.ftlCost))+"</td>"
+      + "<td class='num col-cost'>"+(r.cheaperMode==="零担"?"<strong>"+fmt(r.ltlCost)+"</strong> <span class='sens-win'>更低</span>":fmt(r.ltlCost))+"</td>"
+      + "<td class='col-cost'><strong>"+r.cheaperMode+"</strong></td>"
+      + "<td class='num col-cost'>"+fmt(r.trunk)+"</td>"
+      + "<td class='num col-cost'>"+fmt(r.ends)+"</td>"
+      + "<td class='num col-cost'>"+fmt(r.hiddenCost)+"</td>"
       + "<td class='num col-cost'><strong>"+((r.bw>0&&r.dist>0)?"¥"+(r.costPrice/((r.bw/1000)*r.dist)).toFixed(4):"—")+"</strong></td>"
       + "<td class='num col-cost'><strong>"+(r.bw>0?"¥"+(r.costPrice/r.bw).toFixed(4):"—")+"</strong></td>"
       + "<td class='num col-cost'><strong>"+(r.volume>0?"¥"+(r.costPrice/r.volume).toFixed(2):"—")+"</strong></td>"
       + "<td class='num col-cost'><strong>¥"+fmt1(r.perTon)+"</strong></td>"
-      + "<td class='num col-cost'>"+(r.cheaperMode==="零担"?"<strong>"+fmt(r.ltlCost)+"</strong> <span class='sens-win'>更低</span>":fmt(r.ltlCost))+"</td>"
-      + "<td class='num col-cost'>"+(r.cheaperMode==="整车"?"<strong>"+fmt(r.ftlCost)+"</strong> <span class='sens-win'>更低</span>":fmt(r.ftlCost))+"</td>"
-      + "<td class='col-cost'><strong>"+r.cheaperMode+"</strong></td>"
       + "<td class='col-cost'>"+exCell+"</td>"
       + "<td class='col-cost'><button type='button' class='btn secondary' style='min-height:32px;padding:4px 10px' data-bring='"+r.idx+"'>带入单票计算器</button></td></tr>";
   });
@@ -1152,16 +1163,18 @@ $("b_file").addEventListener("change", function(){
   }
   this.value = "";
 });
-/* 导出列序与结果表分组一致：线路信息(10列) → 成本(12列，全部不含税、不含利润，无含税列；单价按逐行模式成本折算)；
+/* 导出列序与结果表分组一致：线路信息(10列) → 成本(14列，全部不含税、不含利润，无含税列；
+   顺序：整车成本（包车）→ 零担成本 → 更低模式 → 成本构成三段（干线段 / 提送货装卸 / 隐形成本，按逐行模式拆分，三段和 = 逐行模式成本）
+   → 折合单价四列（按逐行模式成本折算）→ 现有报价 / 偏差诊断 → 状态）；
    CSV、带颜色 Excel、复制兜底共用同一份 rows，数值保证一致 */
 function buildExportRows(){
-  var rows = [["线路","距离km","实重kg","体积m³","计费重量kg","计费胜出","干线模式","提送方式","返程配货率%（生效）","货损率‰（生效）","干线段","成本元/吨公里","成本元/公斤","成本元/立方","折合成本元/吨","零担成本","整车成本（包车）","更低模式","现有报价","偏差%（vs成本）","诊断","状态/备注"]];
+  var rows = [["线路","距离km","实重kg","体积m³","计费重量kg","计费胜出","干线模式","提送方式","返程配货率%（生效）","货损率‰（生效）","整车成本（包车）","零担成本","更低模式","干线段","提送货装卸","隐形成本","成本元/吨公里","成本元/公斤","成本元/立方","折合成本元/吨","现有报价","偏差%（vs成本）","诊断","状态/备注"]];
   batchResults.forEach(function(r){
     if(!r.ok){ var er=[r.line]; while(er.length<rows[0].length-1) er.push(""); er.push("错误："+r.reason); rows.push(er); return; }
     var overNote = (r.backhaulOverride||r.damageOverride)
       ? "已计价（逐行覆盖："+[r.backhaulOverride?"返程"+fmtTrim(r.backhaulEff,1)+"%":null, r.damageOverride?"货损"+fmtTrim(r.damageEff,2)+"‰":null].filter(Boolean).join("、")+"）"
       : "已计价";
-    rows.push([r.line, r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, (r.mode==="ltl"?"零担":"整车"), r.deliveryLabel, fmtTrim(r.backhaulEff,1), fmtTrim(r.damageEff,2), r.trunk.toFixed(2), (r.bw>0&&r.dist>0?(r.costPrice/((r.bw/1000)*r.dist)).toFixed(4):""), (r.bw>0?(r.costPrice/r.bw).toFixed(4):""), (r.volume>0?(r.costPrice/r.volume).toFixed(2):""), r.perTon.toFixed(2), r.ltlCost.toFixed(2), r.ftlCost.toFixed(2), r.cheaperMode, r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, overNote]);
+    rows.push([r.line, r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, (r.mode==="ltl"?"零担":"整车"), r.deliveryLabel, fmtTrim(r.backhaulEff,1), fmtTrim(r.damageEff,2), r.ftlCost.toFixed(2), r.ltlCost.toFixed(2), r.cheaperMode, r.trunk.toFixed(2), r.ends.toFixed(2), r.hiddenCost.toFixed(2), (r.bw>0&&r.dist>0?(r.costPrice/((r.bw/1000)*r.dist)).toFixed(4):""), (r.bw>0?(r.costPrice/r.bw).toFixed(4):""), (r.volume>0?(r.costPrice/r.volume).toFixed(2):""), r.perTon.toFixed(2), r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, overNote]);
   });
   return rows;
 }
@@ -1186,12 +1199,12 @@ $("b_export_xls").addEventListener("click", function(){
   /* 两块配色与页面结果表一致：线路信息浅灰 / 成本琥珀（全部不含税、不含利润） */
   var grp = [
     { span:10, name:"线路信息", headBg:"#E8EDF1", headInk:"#16202A", colBg:"#EDF1F5", cellBg:"#F7F9FB" },
-    { span:12, name:"成本（不含税、不含利润；单价按逐行模式成本折算）", headBg:"#FDE68A", headInk:"#92400E", colBg:"#FEF3C7", cellBg:"#FFFBEB" }
+    { span:14, name:"成本（不含税、不含利润；成本构成三段按逐行模式拆分，单价按逐行模式成本折算）", headBg:"#FDE68A", headInk:"#92400E", colBg:"#FEF3C7", cellBg:"#FFFBEB" }
   ];
   function grpOf(col){ return col<10 ? grp[0] : grp[1]; }
-  /* 数值列保持数值格式（Excel 里可直接求和/计算），其余列按文本 */
-  var numCols = {1:1,2:1,3:1,4:1,8:1,9:1,10:1,11:1,12:1,13:1,14:1,15:1,16:1,18:1,19:1};
-  var numFmt = {11:"0.0000",12:"0.0000",13:"0.00",19:"0.0"};
+  /* 数值列保持数值格式（Excel 里可直接求和/计算），其余列按文本；下标对应新列序（10整车成本 11零担成本 13干线段 14提送货装卸 15隐形成本 16-19折合单价 20现有报价 21偏差%） */
+  var numCols = {1:1,2:1,3:1,4:1,8:1,9:1,10:1,11:1,13:1,14:1,15:1,16:1,17:1,18:1,19:1,20:1,21:1};
+  var numFmt = {16:"0.0000",17:"0.0000",18:"0.00",21:"0.0"};
   var base = "border:1px solid #D9E1E8;padding:6px 8px;white-space:nowrap;font-size:11pt;";
   var html = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel'><head><meta charset='utf-8'>"
     + "<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>批量报价</x:Name><x:WorksheetOptions><x:FreezePanes/><x:FrozenNoSplit/><x:SplitHorizontal>2</x:SplitHorizontal><x:TopRowBottomPane>2</x:TopRowBottomPane></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->"
@@ -1216,7 +1229,7 @@ $("b_export_xls").addEventListener("click", function(){
       var style = base+"background-color:"+g.cellBg+";"
         + (i===0 ? "text-align:left" : (isNum ? "text-align:right" : "text-align:center"))
         + (isNum ? ";mso-number-format:'"+(numFmt[i]||"0.00")+"'" : "")
-        + (i===21 && v.indexOf("错误")===0 ? ";color:#B91C1C" : "");
+        + (i===23 && v.indexOf("错误")===0 ? ";color:#B91C1C" : "");
       html += "<td style='"+style+"'>"+esc(v)+"</td>";
     });
     html += "</tr>";

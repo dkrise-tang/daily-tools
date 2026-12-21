@@ -299,6 +299,16 @@ tr.batch-err td{background:var(--danger-bg);color:var(--danger)}
       <button type="button" class="btn secondary" id="b_template">下载 CSV 模板</button>
       <button type="button" class="btn secondary" id="b_example">载入示例数据</button>
     </div>
+    <div id="csvFallback" style="display:none;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--accent-soft)">
+      <strong id="csvFallbackTitle" style="font-size:14px">模板内容</strong>
+      <p class="hint" id="csvFallbackHint" style="margin:4px 0 0"></p>
+      <textarea id="csvFallbackText" class="batch-ta" rows="4" readonly aria-label="可复制的表格内容"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn" id="csvCopyBtn">复制内容（粘贴到 Excel 自动分列）</button>
+        <button type="button" class="btn secondary" id="csvFallbackClose">收起</button>
+        <span class="toast" id="csvCopyToast" style="margin-top:0"></span>
+      </div>
+    </div>
     <details>
       <summary>从 Excel 粘贴</summary>
       <textarea id="b_paste" class="batch-ta" rows="5" placeholder="从 Excel 复制表格（含表头）后粘贴到这里"></textarea>
@@ -710,10 +720,38 @@ function renderBatch(){
   }); }
 }
 function downloadBlob(content, filename, type){
-  var blob = new Blob([content], { type:type||"text/plain;charset=utf-8" });
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
-  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 300);
+  /* 在应用内打开页面时，文件下载常被浏览器静默拦截且不报错，
+     所以下载只作尝试，调用方必须同时把内容摆到页面上供复制。 */
+  try{
+    var blob = new Blob([content], { type:type||"text/plain;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    return true;
+  }catch(e){ return false; }
 }
+function showCsvFallback(title, hint, tsv){
+  $("csvFallbackTitle").textContent = title;
+  $("csvFallbackHint").textContent = hint;
+  $("csvFallbackText").value = tsv;
+  $("csvCopyToast").textContent = "";
+  var p = $("csvFallback"); p.style.display = "";
+  if(p.scrollIntoView) p.scrollIntoView({ block:"nearest" });
+}
+$("csvCopyBtn").addEventListener("click", function(){
+  var ta = $("csvFallbackText"), text = ta.value;
+  function done(ok){ $("csvCopyToast").textContent = ok ? "已复制 ✓ 去 Excel 里粘贴即可" : "自动复制被拦，内容已全选，请按 Ctrl+C（手机长按）复制"; }
+  function fallback(){
+    ta.focus(); ta.select();
+    try{ ta.setSelectionRange(0, text.length); }catch(e){}
+    var ok = false; try{ ok = document.execCommand("copy"); }catch(e){}
+    done(ok);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  } else fallback();
+});
+$("csvFallbackClose").addEventListener("click", function(){ $("csvFallback").style.display = "none"; });
 var BATCH_EXAMPLE = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,现有报价(元)\n"
   + "北京—上海（重货）,北京,上海,1300,2000,5,40,80000,3,30,零担,3600\n"
   + "北京—上海（泡货）,北京,上海,1300,800,4,20,50000,5,0,零担,1500\n"
@@ -725,6 +763,9 @@ $("b_example").addEventListener("click", function(){ processBatch(parseDelimited
 $("b_template").addEventListener("click", function(){
   var tpl = "线路,始发,目的,干线距离(km),实重(kg),体积(m³),件数,货值(元),退货率(%),账期(天),干线模式,现有报价(元)\n北京—上海,北京,上海,1300,800,4,20,50000,5,0,零担,\n";
   downloadBlob("﻿"+tpl, "门到门批量报价模板.csv", "text/csv;charset=utf-8");
+  showCsvFallback("CSV 模板（下载不到也能直接用）",
+    "已尝试下载文件；如果没有开始下载（在应用内打开页面时，下载常被拦截），不用等文件——点下方「复制内容」，粘贴到 Excel 会自动分列，照示例行往下填；填好后把整张表复制回来，粘贴到下方「从 Excel 粘贴」即可计价，也可以在 Excel 里另存为 CSV 再上传。",
+    tpl.replace(/,/g, "\t").replace(/\n$/, ""));
 });
 $("b_pasteBtn").addEventListener("click", function(){
   var t = $("b_paste").value; if(!t.trim()){ batchToast("请先粘贴表格内容"); return; }
@@ -755,15 +796,19 @@ $("b_file").addEventListener("change", function(){
 $("b_export").addEventListener("click", function(){
   if(!batchResults.length) return;
   var others = PRESET_ORDER.filter(function(k){ return k!==batchPreset; });
-  var lines = ["线路,距离km,实重kg,体积m³,计费重量kg,计费胜出,完全成本（底线）,建议价（"+PRESETS[batchPreset].label+"）,元/kg,"+PRESETS[others[0]].label+"建议价,"+PRESETS[others[1]].label+"建议价,干线段,现有报价,偏差%,诊断,状态/备注"];
+  var rows = [["线路","距离km","实重kg","体积m³","计费重量kg","计费胜出","完全成本（底线）","建议价（"+PRESETS[batchPreset].label+"）","元/kg",PRESETS[others[0]].label+"建议价",PRESETS[others[1]].label+"建议价","干线段","现有报价","偏差%","诊断","状态/备注"]];
   function csvq(v){ v=String(v===null||v===undefined?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
   batchResults.forEach(function(r){
-    if(!r.ok){ lines.push([csvq(r.line),"","","","","","","","","","","","","","",csvq("错误："+r.reason)].join(",")); return; }
-    lines.push([csvq(r.line), r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, r.cost.toFixed(2), r.price.toFixed(2), r.perKg.toFixed(2), r.prices[others[0]].toFixed(2), r.prices[others[1]].toFixed(2), r.trunk.toFixed(2), r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, "已计价"].join(","));
+    if(!r.ok){ rows.push([r.line,"","","","","","","","","","","","","","","错误："+r.reason]); return; }
+    rows.push([r.line, r.dist, r.weight, r.volume, r.bw.toFixed(0), r.win, r.cost.toFixed(2), r.price.toFixed(2), r.perKg.toFixed(2), r.prices[others[0]].toFixed(2), r.prices[others[1]].toFixed(2), r.trunk.toFixed(2), r.existing===null?"":r.existing, r.dev===null?"":r.dev.toFixed(1), r.diag, "已计价"]);
   });
+  var lines = rows.map(function(row){ return row.map(csvq).join(","); });
   var d = new Date(); var ds = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   downloadBlob("﻿"+lines.join("\n"), "门到门批量报价-"+ds+".csv", "text/csv;charset=utf-8");
-  batchToast("已导出 CSV");
+  showCsvFallback("批量报价结果（下载不到也能直接用）",
+    "已尝试下载 CSV 文件；如果没有开始下载（在应用内打开页面时，下载常被拦截），点下方「复制内容」，粘贴到 Excel 会自动分列。",
+    rows.map(function(row){ return row.map(function(c){ return String(c===null||c===undefined?"":c).replace(/[\t\r\n]/g," "); }).join("\t"); }).join("\n"));
+  batchToast("已生成导出内容");
 });
 
 /* ---------- 初始化 ---------- */

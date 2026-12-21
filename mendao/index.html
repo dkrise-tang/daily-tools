@@ -194,11 +194,17 @@ tr.detail td:first-child{padding-left:22px;color:var(--muted)}
       <div class="bill-note" id="truckKmNote"></div>
       <h3>零担专用 · 干线费率</h3>
       <div class="frow">
-        <div class="field"><label for="p_tonkm">零担干线费率（元/吨公里）</label><input id="p_tonkm" type="number" min="0" step="0.01" value="0.32"></div>
+        <div class="field"><label for="p_tonkm">零担干线费率（元/吨公里）</label><input id="p_tonkm" type="number" min="0" step="0.001" value="0.32"></div>
         <div class="field"><label for="p_ltlmin">零担最低收费（元/票）</label><input id="p_ltlmin" type="number" min="0" step="10" value="80"></div>
       </div>
+      <div class="frow" style="align-items:end">
+        <div class="field"><label for="p_loadrate">干线平均装载率（%，1–100）</label><input id="p_loadrate" type="number" min="1" max="100" step="1" value="60"></div>
+        <div class="field"><button type="button" class="btn secondary" id="fillCalcRateBtn" style="width:100%">填入测算费率</button></div>
+      </div>
+      <div class="bill-note" id="ltlCalcNote" aria-live="polite"></div>
+      <p class="hint" id="ltlCalcLogic" style="font-size:12px;margin-bottom:10px"></p>
       <div class="bill-note" id="ltlRefNote" aria-live="polite"></div>
-      <p class="hint" style="margin-bottom:0">零担干线成本 = max（费率 × 计费吨数 × 距离，最低收费）× 返程系数。长途重货零担公开参考约 0.32–0.34 元/吨公里，实际请以专线成交价校准。零担费率已含车辆与司机成本，零担模式下组 1、组 3 不再重复计。费率本身为手动填写的市场参数，不随成本参数自动改写，上行仅作对照参考。</p>
+      <p class="hint" style="margin-bottom:0">零担干线成本 = max（费率 × 计费吨数 × 距离，最低收费）× 返程系数。长途重货零担公开参考约 0.32–0.34 元/吨公里，实际请以专线成交价校准。零担费率已含车辆与司机成本，零担模式下组 1、组 3 不再重复计。费率框仍可手动填写市场价，测算不会自动覆盖；点「填入测算费率」才把模型测算值写入费率框。</p>
     </div>
 
     <div class="card">
@@ -384,7 +390,7 @@ var LS_SAMPLES = "mendao_samples_v1";
 
 var FIELDS = ["f_from","f_to","f_dist","f_pieces","f_weight","f_volume","f_value","p_volcoeff","f_returnrate","f_paydays",
 "p_pickuptix","p_truckload","p_backhaul","p_delivtix",
-"p_tonkm","p_ltlmin","p_trucklabel","p_fuelcons","p_diesel","p_toll","p_maintenance","p_drivercost","p_monthkm","p_vehicleprice","p_insurance","p_depryears","p_residual","p_loadfee_origin","p_loadfee_dest","p_pickupcost","p_deliverycost","p_originvar","p_destvar","p_receipt","p_reversefactor",
+"p_tonkm","p_ltlmin","p_loadrate","p_trucklabel","p_fuelcons","p_diesel","p_toll","p_maintenance","p_drivercost","p_monthkm","p_vehicleprice","p_insurance","p_depryears","p_residual","p_loadfee_origin","p_loadfee_dest","p_pickupcost","p_deliverycost","p_originvar","p_destvar","p_receipt","p_reversefactor",
 "p_damagerate","p_capitalrate","p_mgmtrate","p_margin"];
 var DEFAULTS = {};
 FIELDS.forEach(function(id){ var el=document.getElementById(id); if(el) DEFAULTS[id]=el.value; });
@@ -599,6 +605,7 @@ function compute(over){
   };
 }
 
+var currentCalcRate = null;
 function calc(){
   var w = num("f_weight",0), v = num("f_volume",0), c = num("p_volcoeff",250);
   var vw = v*c, bw = Math.max(w, vw);
@@ -616,7 +623,21 @@ function calc(){
   var ltlRateNow = num("p_tonkm",0.32);
   var multiple = floorRate>0 ? ltlRateNow/floorRate : 0;
   var loadTonsText = (Math.round(loadTons*100)/100).toString();
-  $("ltlRefNote").innerHTML = "成本底线参考：当前车公里成本 ¥"+kmc.total.toFixed(2)+"/km ÷ 整车实载 "+loadTonsText+" 吨 = <strong>¥"+floorRate.toFixed(3)+" 元/吨公里</strong>（满载直发成本）；你填的零担费率 ¥"+ltlRateNow.toFixed(2)+" 是它的 <strong>"+multiple.toFixed(2)+" 倍</strong>。";
+  $("ltlRefNote").innerHTML = "成本底线参考：当前车公里成本 ¥"+kmc.total.toFixed(2)+"/km ÷ 整车实载 "+loadTonsText+" 吨 = <strong>¥"+floorRate.toFixed(3)+" 元/吨公里</strong>（满载直发成本）；你填的零担费率 ¥"+ltlRateNow.toFixed(3)+" 是它的 <strong>"+multiple.toFixed(2)+" 倍</strong>。";
+  var loadRateRaw = parseFloat($("p_loadrate").value);
+  var loadRateOk = isFinite(loadRateRaw) && loadRateRaw>=1 && loadRateRaw<=100 && loadTons>0;
+  currentCalcRate = loadRateOk ? kmc.total/(loadTons*(loadRateRaw/100)) : null;
+  var fillBtn = $("fillCalcRateBtn");
+  if(fillBtn) fillBtn.disabled = !loadRateOk;
+  if(loadRateOk){
+    var loadRateText = String(parseFloat(loadRateRaw.toFixed(2)));
+    $("ltlCalcNote").innerHTML = "模型测算费率 = 车公里 ¥"+kmc.total.toFixed(2)+" ÷（实载 "+loadTonsText+" 吨 × 装载率 "+loadRateText+"%）= <strong>¥"+currentCalcRate.toFixed(3)+" 元/吨公里</strong>（仅干线段成本，组4/组5/毛利另加）";
+  } else {
+    $("ltlCalcNote").innerHTML = "干线平均装载率须在 <strong>1–100</strong> 之间，填好后这里显示模型测算费率。";
+  }
+  var rate50 = loadTons>0 ? kmc.total/(loadTons*0.5) : 0;
+  var rate70 = loadTons>0 ? kmc.total/(loadTons*0.7) : 0;
+  $("ltlCalcLogic").innerHTML = "测算逻辑：零担车不满载，车公里成本（组1+2+3，不含组4）摊到实际装载吨数上——测算费率 = 车公里成本 ÷（整车实载 × 干线平均装载率）。装载率越低费率越高（按当前参数实时算：50% → ¥"+rate50.toFixed(3)+"、70% → ¥"+rate70.toFixed(3)+" 元/吨公里）。测算值仅为干线段成本，组4提送装卸、组5隐形成本、毛利和返程系数在报价时另加；市场费率 0.32–0.34 可反推专线装载率约六成。";
 
   var r = compute();
   $("resultMeta").textContent = $("f_from").value+" → "+$("f_to").value+" · "+r.dist+" km · 计费重 "+fmt1(r.bw)+" kg · "+(state.mode==="ltl"?"零担口径（提送+装卸，拼配分摊）":"整车口径（只有装卸费）")+" · 返程配货率 "+num("p_backhaul",50)+"%（手工）";
@@ -723,6 +744,11 @@ document.querySelectorAll(".quote-unit-btn").forEach(function(b){ b.addEventList
   if(batchResults.length) renderBatch();
 }); });
 $("modeFtl").addEventListener("click", function(){ setMode("ftl", true); });
+$("fillCalcRateBtn").addEventListener("click", function(){
+  if(currentCalcRate===null || !isFinite(currentCalcRate)) return;
+  $("p_tonkm").value = currentCalcRate.toFixed(3);
+  calc(); save();
+});
 var resetArmed = false, resetTimer = null;
 $("resetBtn").addEventListener("click", function(){
   if(!resetArmed){
